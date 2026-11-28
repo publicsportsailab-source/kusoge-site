@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" type="image/png" href="/icons/icon-192.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#1c1a15" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="クソゲー図鑑" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="description" content="TikTok「クソゲー育成所」のゲーム図鑑。視聴者のコメントで育てたゲームを、作り途中も含めて公開しています。" />
+<title>クソゲー図鑑</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f1e6;
+    --bg-2:#ece7d3;
+    --surface:#fffef8;
+    --surface-2:#fff7d6;
+    --ink:#1c1a15;
+    --ink-2:#5c574a;
+    --line:#1c1a15;
+    --red:#d93a2b;
+    --red-ink:#fff;
+    --yellow:#f2b705;
+    --teal:#0f766e;
+    --teal-bg:#d9efe9;
+    --shadow:6px 6px 0 var(--line);
+    --shadow-sm:4px 4px 0 var(--line);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#16171a;
+      --bg-2:#1e1f24;
+      --surface:#232529;
+      --surface-2:#2c2a20;
+      --ink:#f2eee1;
+      --ink-2:#b8b2a0;
+      --line:#f2eee1;
+      --red:#e85a4a;
+      --yellow:#f2b705;
+      --teal:#5ec8bc;
+      --teal-bg:#1d3532;
+      --shadow:6px 6px 0 rgba(0,0,0,.55);
+      --shadow-sm:4px 4px 0 rgba(0,0,0,.55);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:
+      radial-gradient(var(--bg-2) 1.2px, transparent 1.3px) 0 0/22px 22px,
+      var(--bg);
+    color:var(--ink);
+    font-family:"Noto Sans JP", system-ui, -apple-system, "Hiragino Kaku Gothic ProN", sans-serif;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  button, a.btn{ min-height:44px; }
+  .wrap{max-width:880px;margin:0 auto;padding:20px 16px 56px}
+  .dot{font-family:"DotGothic16","Noto Sans JP",sans-serif; letter-spacing:.02em}
+
+  /* ---------- header ---------- */
+  header.top{padding:10px 0 4px}
+  .account-line{
+    display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+    font-size:.82rem;font-weight:700;color:var(--ink-2);
+  }
+  .account-line .pill{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--ink);color:var(--bg);
+    padding:5px 10px;border-radius:999px;font-size:.78rem;
+  }
+  .account-line .pill i{width:7px;height:7px;border-radius:50%;background:#4ade80;display:inline-block}
+  h1{
+    font-family:"DotGothic16","Noto Sans JP",sans-serif;
+    font-size:clamp(2.6rem,11vw,4.6rem);
+    line-height:1.05;margin:14px 0 6px;font-weight:400;
+  }
+  h1 .accent{color:var(--red)}
+  .lead{font-size:1.02rem;max-width:36em;margin:0;color:var(--ink)}
+  .lead strong{background:linear-gradient(transparent 62%, var(--yellow) 62%);padding:0 2px;color:inherit}
+
+  .stats{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0 6px;
+  }
+  .stat{
+    background:var(--surface);border:2px solid var(--line);border-radius:12px;
+    box-shadow:var(--shadow-sm);padding:12px 12px 10px;text-align:center;
+  }
+  .stat b{font-family:"DotGothic16",sans-serif;font-size:1.9rem;line-height:1;display:block;font-weight:400}
+  .stat span{font-size:.78rem;font-weight:700;color:var(--ink-2);display:block;margin-top:5px}
+  .stat.hot b{color:var(--red)}
+
+  /* ---------- sections ---------- */
+  section{margin-top:38px}
+  .sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+  .sec-head h2{
+    font-family:"DotGothic16","Noto Sans JP",sans-serif;font-weight:400;
+    font-size:1.55rem;margin:0;line-height:1.2;
+  }
+  .sec-head p{margin:0;font-size:.86rem;color:var(--ink-2)}
+
+  /* ---------- now breeding card ---------- */
+  .now-card{
+    position:relative;background:var(--surface);
+    border:2.5px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);overflow:hidden;
+  }
+  .now-card .bar{
+    display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;
+    background:var(--yellow);border-bottom:2.5px solid var(--line);
+    padding:10px 14px;color:#1c1a15;
+  }
+  .now-card .bar .no{font-family:"DotGothic16",sans-serif;font-size:1.25rem}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--red);color:#fff;font-weight:900;font-size:.8rem;
+    padding:5px 11px;border-radius:999px;border:2px solid #1c1a15;
+  }
+  .badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:blink 1.4s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+  @media (prefers-reduced-motion: reduce){ .badge::before{animation:none} }
+  .badge.wip{background:var(--teal);color:#fff}
+  .badge.vote{background:var(--ink);color:var(--bg)}
+  .badge.vote::before{background:var(--yellow)}
+  .wip-list{display:grid;gap:18px}
+  .now-card.wip .bar{background:var(--teal-bg);color:var(--ink)}
+  .now-card.wip .bar .no{color:var(--ink)}
+  .now-body .genre{margin:0 0 8px;font-weight:700;font-size:.92rem;color:var(--teal)}
+  .play-note{
+    margin:14px 0 0;border:2px solid var(--line);border-radius:10px;
+    background:var(--bg);padding:11px 12px;font-size:.88rem;
+  }
+  .play-note b{display:block;font-size:.92rem;margin-bottom:2px}
+  .now-body{padding:18px 16px 20px}
+  .now-body h3{margin:0 0 4px;font-size:1.35rem;line-height:1.35}
+  .now-body h3 .tbd{color:var(--ink-2)}
+  .now-body .desc{margin:0 0 16px;color:var(--ink-2);font-size:.95rem}
+
+  .egg{
+    display:flex;gap:14px;align-items:center;
+    background:var(--surface-2);border:2px dashed var(--line);border-radius:12px;
+    padding:14px;margin-bottom:18px;
+  }
+  .egg .face{
+    font-family:"DotGothic16",sans-serif;font-size:2rem;line-height:1;
+    width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;
+    background:var(--surface);border:2px solid var(--line);border-radius:50%;
+  }
+  .egg p{margin:0;font-size:.9rem}
+  .egg p b{display:block;font-size:.98rem}
+
+  .steps{list-style:none;margin:0;padding:0;display:grid;gap:0}
+  .steps li{
+    display:grid;grid-template-columns:34px 1fr;gap:12px;position:relative;padding:0 0 18px;
+  }
+  .steps li:last-child{padding-bottom:2px}
+  .steps li::before{
+    content:"";position:absolute;left:16px;top:36px;bottom:0;width:2px;background:var(--ink-2);opacity:.4;
+  }
+  .steps li:last-child::before{display:none}
+  .steps .n{
+    width:34px;height:34px;border-radius:50%;border:2px solid var(--line);
+    display:grid;place-items:center;font-family:"DotGothic16",sans-serif;font-size:1rem;
+    background:var(--surface);z-index:1;
+  }
+  .steps li.done .n{background:var(--teal-bg)}
+  .steps li.current .n{background:var(--red);color:#fff}
+  .steps .txt b{display:block;font-size:.98rem;line-height:1.4}
+  .steps .txt span{font-size:.86rem;color:var(--ink-2)}
+  .steps li.future{opacity:.62}
+
+  /* ---------- shelf ---------- */
+  .shelf{
+    background:var(--surface);border:2.5px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:16px 14px 8px;
+  }
+  .slot{
+    display:flex;gap:14px;align-items:center;
+    padding:14px 4px;border-bottom:2px dashed color-mix(in srgb, var(--ink) 28%, transparent);
+  }
+  .slot:last-child{border-bottom:none}
+  .slot .no{
+    font-family:"DotGothic16",sans-serif;font-size:1.05rem;
+    width:74px;flex:0 0 74px;text-align:center;
+    border:2px solid var(--line);border-radius:10px;padding:8px 2px;background:var(--bg);
+  }
+  .slot.growing .no{background:var(--yellow);color:#1c1a15}
+  .slot .info b{display:block;font-size:1rem;line-height:1.4}
+  .slot .info span{font-size:.85rem;color:var(--ink-2)}
+  .slot .tag{
+    margin-left:auto;flex:0 0 auto;font-size:.75rem;font-weight:900;
+    padding:4px 9px;border-radius:999px;border:2px solid var(--line);
+  }
+  .slot.growing .tag{background:var(--red);color:#fff;border-color:var(--line)}
+  .slot.wip-slot .no{background:var(--teal-bg)}
+  .slot.wip-slot .tag{background:var(--teal);color:#fff;border-color:var(--line)}
+  .slot.voting .no{background:var(--surface-2)}
+  .slot.voting .tag{background:var(--ink);color:var(--bg);border-color:var(--line)}
+  .slot.empty{opacity:.75}
+  .slot.empty .tag{background:transparent;color:var(--ink-2)}
+  .shelf-note{font-size:.86rem;color:var(--ink-2);margin:12px 2px 0}
+
+  /* ---------- sample card ---------- */
+  .sample-wrap{position:relative}
+  .sample-card{
+    background:var(--surface);border:2.5px dashed var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:18px 16px 16px;position:relative;overflow:hidden;
+  }
+  .stamp{
+    position:absolute;top:14px;right:-34px;transform:rotate(18deg);
+    background:var(--red);color:#fff;font-weight:900;font-size:.82rem;letter-spacing:.14em;
+    padding:5px 44px;border:2px solid var(--line);
+  }
+  .sample-card .no{font-family:"DotGothic16",sans-serif;font-size:1rem;color:var(--ink-2)}
+  .sample-card h3{margin:4px 34px 2px 0;font-size:1.3rem;line-height:1.35}
+  .sample-card .genre{margin:0 0 14px;font-size:.9rem;color:var(--ink-2)}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .field{
+    border:2px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--bg);
+  }
+  .field span{display:block;font-size:.72rem;font-weight:900;letter-spacing:.06em;color:var(--ink-2)}
+  .field b{font-size:1rem}
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+    font:inherit;font-weight:900;font-size:1.02rem;cursor:pointer;
+    background:var(--ink);color:var(--bg);border:2.5px solid var(--line);border-radius:12px;
+    padding:12px 16px;text-decoration:none;
+  }
+  .btn.disabled{background:var(--bg-2);color:var(--ink-2);cursor:not-allowed;border-style:dashed}
+  .record{
+    margin-top:12px;border:2px solid var(--line);border-radius:10px;padding:11px 12px;
+    background:var(--teal-bg);
+  }
+  .record b{display:block;font-size:.9rem;margin-bottom:2px}
+  .record p{margin:0;font-size:.85rem;color:var(--ink-2)}
+  .advisors{
+    margin-top:12px;border:2px solid var(--line);border-radius:10px;padding:12px;
+    background:var(--surface);
+  }
+  .advisors-head{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+  .advisors-head b{font-size:.92rem}
+  .advisors-head span{font-size:.76rem;font-weight:700;color:var(--ink-2)}
+  .advisor-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .advisor-list li{
+    display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;
+    border:1.5px dashed color-mix(in srgb, var(--ink) 35%, transparent);
+    border-radius:9px;padding:8px 10px;background:var(--bg);
+  }
+  .advisor-role{
+    font-size:.72rem;font-weight:900;letter-spacing:.04em;
+    background:var(--yellow);color:#1c1a15;border:1.5px solid var(--line);
+    border-radius:999px;padding:2px 8px;flex:0 0 auto;
+  }
+  .advisor-name{font-weight:900;font-size:.92rem;word-break:break-all;color:var(--teal);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  .advisor-name::after{content:"↗";font-size:.78em;margin-left:2px}
+  .advisor-meta{font-size:.8rem;color:var(--ink-2)}
+  .advisors-note{margin:9px 0 0;font-size:.82rem;color:var(--ink-2);line-height:1.55}
+  .sample-note{font-size:.86rem;color:var(--ink-2);margin:12px 2px 0}
+
+  /* ---------- play count ---------- */
+  .playcount{
+    display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;
+    border:2px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:14px;
+    background:var(--surface-2);
+  }
+  .playcount .pc-label{font-weight:900;font-size:.92rem}
+  .playcount .pc-num{font-family:"DotGothic16",sans-serif;font-size:1.7rem;line-height:1;font-weight:400}
+  .playcount .pc-note{font-size:.8rem;color:var(--ink-2);flex-basis:100%}
+
+  /* ---------- ranking ---------- */
+  .rank-card{
+    background:var(--surface);border:2.5px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:6px 14px;
+  }
+  .rank-row{
+    display:flex;gap:12px;align-items:center;padding:13px 4px;
+    border-bottom:2px dashed color-mix(in srgb, var(--ink) 28%, transparent);
+  }
+  .rank-row:last-child{border-bottom:none}
+  .rank-pos{
+    font-family:"DotGothic16",sans-serif;font-size:1.1rem;
+    width:54px;flex:0 0 54px;text-align:center;
+    border:2px solid var(--line);border-radius:10px;padding:7px 2px;background:var(--bg);
+  }
+  .rank-row .info b{display:block;font-size:.98rem;line-height:1.4}
+  .rank-row .info span{font-size:.84rem;color:var(--ink-2)}
+  .rank-count{margin-left:auto;flex:0 0 auto;text-align:right}
+  .rank-count b{font-family:"DotGothic16",sans-serif;font-size:1.3rem;font-weight:400;display:block;line-height:1.1}
+  .rank-count span{font-size:.72rem;font-weight:700;color:var(--ink-2)}
+
+  /* ---------- rules ---------- */
+  .rules{display:grid;gap:10px}
+  .rule{
+    display:flex;gap:12px;background:var(--surface);border:2px solid var(--line);
+    border-radius:12px;box-shadow:var(--shadow-sm);padding:13px 14px;align-items:flex-start;
+  }
+  .rule .ic{
+    font-family:"DotGothic16",sans-serif;flex:0 0 38px;width:38px;height:38px;
+    display:grid;place-items:center;border:2px solid var(--line);border-radius:10px;
+    background:var(--surface-2);font-size:1.05rem;
+  }
+  .rule b{display:block;font-size:.98rem;line-height:1.4}
+  .rule p{margin:2px 0 0;font-size:.88rem;color:var(--ink-2)}
+
+  footer{margin-top:44px;border-top:2.5px solid var(--line);padding-top:16px}
+  footer p{margin:0 0 6px;font-size:.86rem;color:var(--ink-2)}
+  footer .fin{font-family:"DotGothic16",sans-serif;font-size:1rem;color:var(--ink)}
+
+  /* ---------- tabs ---------- */
+  .tabs{
+    display:flex;gap:6px;margin:24px 0 2px;padding:6px;
+    background:var(--surface);border:2.5px solid var(--line);border-radius:14px;
+    box-shadow:var(--shadow-sm);
+  }
+  .tab{
+    flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    font:inherit;font-weight:900;font-size:.95rem;cursor:pointer;
+    background:transparent;color:var(--ink-2);
+    border:2px solid transparent;border-radius:10px;padding:8px 6px;
+  }
+  .tab .cnt{
+    font-family:"DotGothic16",sans-serif;font-weight:400;font-size:.85rem;line-height:1.4;
+    border:1.5px solid currentColor;border-radius:999px;padding:0 7px;
+  }
+  .tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--line)}
+  .tab:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+
+  /* ---------- games grid ---------- */
+  .done-lead{font-size:.93rem;margin:0 0 14px}
+  .game-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .gcard{
+    background:var(--surface);border:2.5px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow-sm);overflow:hidden;display:flex;flex-direction:column;margin:0;
+  }
+  .gcard .thumb{
+    aspect-ratio:4/3;display:grid;place-items:center;position:relative;
+    border-bottom:2.5px solid var(--line);
+    background:
+      radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1.2px, transparent 1.3px) 0 0/16px 16px,
+      var(--bg-2);
+    font-family:"DotGothic16",sans-serif;font-size:2.1rem;color:var(--ink-2);
+  }
+  .gcard .gbody{padding:10px 12px 12px;display:flex;flex-direction:column;flex:1}
+  .gcard .gno{font-family:"DotGothic16",sans-serif;font-size:.78rem;color:var(--ink-2)}
+  .gcard h3{margin:1px 0 2px;font-size:.98rem;line-height:1.35}
+  .gcard .gmeta{margin:0;font-size:.78rem;color:var(--ink-2)}
+  .gcard.empty{box-shadow:none}
+  .gcard.empty .thumb{border-bottom-style:dashed}
+  .gcard.ad{background:var(--surface-2);border-style:dashed;box-shadow:none}
+  .gcard.ad .thumb{border-bottom-style:dashed;font-size:1.25rem;letter-spacing:.22em}
+  /* ---------- toolbox ---------- */
+  .toolbox{margin-top:26px;border-top:2px dashed color-mix(in srgb, var(--ink) 28%, transparent);padding-top:14px}
+  .toolbox h3{
+    font-family:"DotGothic16","Noto Sans JP",sans-serif;font-weight:400;
+    font-size:1rem;margin:0 0 8px;color:var(--ink-2);
+  }
+  .toolbox .box{
+    border:1.5px dashed color-mix(in srgb, var(--ink) 40%, transparent);
+    border-radius:10px;padding:10px 12px;background:var(--bg);
+  }
+  .toolbox .box b{font-size:.88rem}
+  .toolbox .box p{margin:2px 0 0;font-size:.8rem;color:var(--ink-2)}
+  .toolbox .pr-note{margin:8px 2px 0;font-size:.76rem;color:var(--ink-2)}
+
+  .ad-tag{
+    position:absolute;top:8px;left:8px;
+    background:var(--ink);color:var(--bg);
+    font-family:"Noto Sans JP",sans-serif;font-size:.66rem;font-weight:900;letter-spacing:.1em;
+    padding:2px 7px;border-radius:6px;
+  }
+
+  #toast{
+    position:fixed;left:50%;bottom:22px;transform:translate(-50%,80px);
+    background:var(--ink);color:var(--bg);font-weight:700;font-size:.9rem;
+    padding:11px 18px;border-radius:999px;opacity:0;transition:.3s;pointer-events:none;
+    max-width:calc(100vw - 32px);text-align:center;z-index:10;
+  }
+  #toast.show{transform:translate(-50%,0);opacity:1}
+  @media (prefers-reduced-motion: reduce){ #toast{transition:none} html{scroll-behavior:auto} }
+
+  @media (min-width:640px){
+    .wrap{padding:28px 24px 64px}
+    .now-body{padding:22px 22px 24px}
+    .fields{grid-template-columns:repeat(4,1fr)}
+    .rules{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="account-line">
+      <span class="pill"><i></i> TikTok「クソゲー育成所」公式まとめ</span>
+      <span>作り途中も完成品も、ここに集約しています</span>
+    </div>
+    <h1>クソゲー<span class="accent">図鑑</span></h1>
+    <p class="lead">視聴者のコメントを採用して、1からゲームを育てるアカウント「クソゲー育成所」。ゲームは<strong>作り途中のものも含めて</strong>、この図鑑に番号付きで1本ずつ登録されていきます。完成したら、そのまま完成品として並びます。</p>
+
+    <div class="stats" aria-label="図鑑の状況">
+      <div class="stat"><b>0</b><span>完成したゲーム</span></div>
+      <div class="stat hot"><b>2</b><span>作り途中</span></div>
+      <div class="stat"><b>No.004</b><span>次の登録番号</span></div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="ページ切り替え">
+    <button type="button" class="tab" role="tab" id="tab-top" aria-selected="true" aria-controls="panel-top" data-panel="panel-top">図鑑トップ</button>
+    <button type="button" class="tab" role="tab" id="tab-done" aria-selected="false" aria-controls="panel-done" data-panel="panel-done">完成品一覧 <span class="cnt">0本</span></button>
+  </nav>
+
+  <div id="panel-top" role="tabpanel" aria-labelledby="tab-top">
+
+  <!-- 作り途中 -->
+  <section aria-labelledby="wip-h">
+    <div class="sec-head">
+      <h2 id="wip-h">作り途中リスト</h2>
+      <p>すでに作り始めたゲームたち。ゲームが増えたら置き場所は増やさず、この図鑑の中で番号だけを増やしていきます。</p>
+    </div>
+
+    <div class="wip-list">
+      <article class="now-card wip">
+        <div class="bar">
+          <span class="no dot">No.001</span>
+          <span class="badge wip">作り途中</span>
+        </div>
+        <div class="now-body">
+          <h3>真夜中の洋館 ― ハサミ男からの脱出</h3>
+          <p class="genre">ジャンル：ホラー脱出（クロックタワー風）</p>
+          <p class="desc">4階建ての洋館を探索し、追跡者からロッカーなどに隠れて逃げながら、脱出の鍵と道具を探すゲーム。見つかれば連打で振りほどけます。難易度やステージの広さはまだ調整中で、作り途中の1本です。</p>
+          <a class="btn" href="horror/">▶ 遊ぶ（作り途中バージョン）</a>
+          <div class="play-note">
+            <b>▶ 遊び方</b>
+            上のボタンからそのまま遊べます。まだ作り途中のバージョンなので、仕様や難易度はどんどん変わります。
+          </div>
+        </div>
+      </article>
+
+      <article class="now-card wip">
+        <div class="bar">
+          <span class="no dot">No.002</span>
+          <span class="badge wip">作り途中</span>
+        </div>
+        <div class="now-body">
+          <h3>吹っ飛ばし対戦</h3>
+          <p class="genre">ジャンル：吹っ飛ばし対戦（バトロワ）</p>
+          <p class="desc">吹っ飛ばして落とす対戦ゲーム。マンション型ステージ（4階×3部屋）を縦横に動き回り、宝箱で武器を育てて、エリアが縮む中で最後の1人を目指します。4キャラとオリジナルBGM付きで、こちらも作り途中です。</p>
+          <a class="btn" href="battle/">▶ 遊ぶ（作り途中バージョン）</a>
+          <div class="play-note">
+            <b>▶ 遊び方</b>
+            上のボタンからそのまま遊べます。まだ作り途中のバージョンなので、仕様はどんどん変わります。横画面推奨です。
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- これから育てる（投票中） -->
+  <section aria-labelledby="now-h">
+    <div class="sec-head">
+      <h2 id="now-h">これから育てるもの</h2>
+      <p>TikTokのコメントで育てる次の1本は、No.003として題材投票中です。</p>
+    </div>
+
+    <article class="now-card">
+      <div class="bar">
+        <span class="no dot">No.003</span>
+        <span class="badge vote">投票中</span>
+      </div>
+      <div class="now-body">
+        <h3>タイトル：<span class="tbd">まだ決まっていません</span></h3>
+        <p class="desc">どんなゲームになるかは、最初の投票で決まります。完成したら、この枠がそのまま図鑑のNo.003のカードになります。</p>
+
+        <div class="egg">
+          <div class="face" aria-hidden="true">?</div>
+          <p><b>たまご状態です</b>題材が決まって、コメントで直されていくたびに、少しずつ姿が見えてきます。</p>
+        </div>
+
+        <ol class="steps">
+          <li class="current">
+            <span class="n">1</span>
+            <div class="txt"><b>題材投票中 ― 第1回投稿</b><span>候補の中から「何番のゲームを作るか」をコメントで投票してもらっている最中です。</span></div>
+          </li>
+          <li class="future">
+            <span class="n">2</span>
+            <div class="txt"><b>まず作って、画面を見せる</b><span>投票で決まった題材で最初の版を作り、第2回投稿でゲーム画面を公開します。</span></div>
+          </li>
+          <li class="future">
+            <span class="n">3</span>
+            <div class="txt"><b>コメントを採用して直す</b><span>寄せられた修正意見を採用しながら育てます。期間は「2週間」か「修正5回」の早い方まで。</span></div>
+          </li>
+          <li class="future">
+            <span class="n">4</span>
+            <div class="txt"><b>完成 → ここに登録＆公開</b><span>完成品としてWeb公開され、この図鑑に「遊ぶ」ボタン付きで並びます。意見が採用された方は「育成アドバイザー」として、アカウント名（本人のTikTokへのリンク付き）も一緒に掲載されます（コメント本文は載せません）。</span></div>
+          </li>
+        </ol>
+      </div>
+    </article>
+  </section>
+
+  <!-- 棚 -->
+  <section aria-labelledby="shelf-h">
+    <div class="sec-head">
+      <h2 id="shelf-h">図鑑の棚</h2>
+      <p>登録した順に、番号が埋まっていきます。</p>
+    </div>
+
+    <div class="shelf" role="list">
+      <div class="slot wip-slot" role="listitem">
+        <div class="no dot">No.001</div>
+        <div class="info"><b>真夜中の洋館 ― ハサミ男からの脱出</b><span>ホラー脱出（クロックタワー風）― 作り途中</span></div>
+        <span class="tag">作り途中</span>
+      </div>
+      <div class="slot wip-slot" role="listitem">
+        <div class="no dot">No.002</div>
+        <div class="info"><b>吹っ飛ばし対戦</b><span>吹っ飛ばし対戦（マンション型ステージ）― 作り途中</span></div>
+        <span class="tag">作り途中</span>
+      </div>
+      <div class="slot voting" role="listitem">
+        <div class="no dot">No.003</div>
+        <div class="info"><b>？？？（題材投票中）</b><span>TikTokのコメント投票で題材を決める1本 ― これから育てます</span></div>
+        <span class="tag">投票中</span>
+      </div>
+      <div class="slot empty" role="listitem">
+        <div class="no dot">No.004</div>
+        <div class="info"><b>？？？</b><span>次に登録されるゲームの枠</span></div>
+        <span class="tag">空き</span>
+      </div>
+    </div>
+    <p class="shelf-note">※ 完成品はまだ0本です。作り途中が2本、投票中が1本並んでいます。ゲームが増えても増えるのはこの棚の番号だけで、置き場所はこの図鑑のままです。</p>
+  </section>
+
+  <!-- 見本カード -->
+  <section aria-labelledby="sample-h">
+    <div class="sec-head">
+      <h2 id="sample-h">カードの見方</h2>
+      <p>完成すると、1本ごとにこういうカードで登録されます。</p>
+    </div>
+
+    <div class="sample-wrap">
+      <article class="sample-card" aria-label="完成品カードの見本">
+        <div class="stamp">見本 SAMPLE</div>
+        <div class="no dot">No.000 ― 登録イメージ</div>
+        <h3>（ここにゲームのタイトルが入ります）</h3>
+        <p class="genre">ジャンル：（ここにジャンルが入ります）</p>
+
+        <div class="fields">
+          <div class="field"><span>ジャンル</span><b>―</b></div>
+          <div class="field"><span>育成にかかった投稿</span><b>第◯回まで</b></div>
+          <div class="field"><span>完成日</span><b>―</b></div>
+          <div class="field"><span>状態</span><b>完成・公開中</b></div>
+        </div>
+
+        <div class="playcount">
+          <span class="pc-label">▶ 遊ばれた回数</span>
+          <b class="pc-num">― 回</b>
+          <span class="pc-note">公開後にカウントが始まります。この回数が、そのまま人気ランキングの順位の元になります。</span>
+        </div>
+
+        <button type="button" class="btn disabled" id="samplePlay">▶ 遊ぶ（完成後にここへ公開リンクが入ります）</button>
+
+        <div class="record">
+          <b>育成記録（TikTok投稿）</b>
+          <p>そのゲームが育った投稿の一覧への案内が、完成後にここに入ります。第1回の投票から完成回まで、たどれるようになります。</p>
+        </div>
+
+        <div class="advisors">
+          <div class="advisors-head">
+            <b>育成アドバイザー</b>
+            <span>表示例 ― 名前をタップするとTikTokへ飛びます</span>
+          </div>
+          <ul class="advisor-list">
+            <li>
+              <span class="advisor-role">育成アドバイザー</span>
+              <a class="advisor-name" href="#" data-advisor-link>@（アカウント名）</a>
+              <span class="advisor-meta">第1回 題材投票で採用</span>
+            </li>
+            <li>
+              <span class="advisor-role">育成アドバイザー</span>
+              <a class="advisor-name" href="#" data-advisor-link>@（アカウント名）</a>
+              <span class="advisor-meta">第2回・第3回 修正意見で採用</span>
+            </li>
+            <li>
+              <span class="advisor-role">育成アドバイザー</span>
+              <a class="advisor-name" href="#" data-advisor-link>@（アカウント名）</a>
+              <span class="advisor-meta">ついで採用枠で採用</span>
+            </li>
+          </ul>
+          <p class="advisors-note">完成時、意見が採用された方の<strong>アカウント名</strong>をここに残し、名前から本人の<strong>TikTokプロフィールへ飛べる</strong>ようにします。コメントの本文は伏せて、肩書きは全員「育成アドバイザー」で統一。何回目のどの種類で採用されたかだけ添えます。掲載もリンクも、希望しない方は外します。</p>
+        </div>
+      </article>
+    </div>
+    <p class="sample-note">これは今後の追加に備えた<strong>カードの型（見本）</strong>です。実在の完成品ではありません。</p>
+  </section>
+
+  <!-- ランキング -->
+  <section aria-labelledby="rank-h">
+    <div class="sec-head">
+      <h2 id="rank-h">人気ランキング</h2>
+      <p>「遊ばれた回数」が貯まったら、ここに順位が付きます。</p>
+    </div>
+
+    <div class="rank-card">
+      <div class="rank-row">
+        <div class="rank-pos dot">1位</div>
+        <div class="info"><b>？？？</b><span>まだ対象のゲームがありません</span></div>
+        <div class="rank-count"><b>―</b><span>遊ばれた回数</span></div>
+      </div>
+      <div class="rank-row">
+        <div class="rank-pos dot">2位</div>
+        <div class="info"><b>？？？</b><span>まだ対象のゲームがありません</span></div>
+        <div class="rank-count"><b>―</b><span>遊ばれた回数</span></div>
+      </div>
+      <div class="rank-row">
+        <div class="rank-pos dot">3位</div>
+        <div class="info"><b>？？？</b><span>まだ対象のゲームがありません</span></div>
+        <div class="rank-count"><b>―</b><span>遊ばれた回数</span></div>
+      </div>
+    </div>
+    <p class="shelf-note">※ ランキングは完成品が公開されてから集計します。今は完成0本なので空欄ですが、各カードの「遊ばれた回数」がそのまま順位の元になります。</p>
+  </section>
+
+  <!-- 育て方 -->
+  <section aria-labelledby="rule-h">
+    <div class="sec-head">
+      <h2 id="rule-h">育て方のルール</h2>
+      <p>この図鑑に載るまでの決まりごと。</p>
+    </div>
+    <div class="rules">
+      <div class="rule">
+        <div class="ic dot">1</div>
+        <div><b>題材はコメント投票で決める</b><p>第1回投稿で候補を出し、コメントで作るゲームを決めます。</p></div>
+      </div>
+      <div class="rule">
+        <div class="ic dot">2</div>
+        <div><b>修正意見を採用して育てる</b><p>画面を見せて、コメントの意見を取り入れながら直していきます。</p></div>
+      </div>
+      <div class="rule">
+        <div class="ic dot">3</div>
+        <div><b>完成の線引きは先に決めてある</b><p>1作品あたり「2週間」か「修正5回」の早い方で完成とします。ダラダラ育てません。</p></div>
+      </div>
+      <div class="rule">
+        <div class="ic dot">4</div>
+        <div><b>完成したらWeb公開して図鑑へ</b><p>スマホのブラウザでそのまま遊べる形で公開し、このページに番号付きで追加します。</p></div>
+      </div>
+      <div class="rule">
+        <div class="ic dot">5</div>
+        <div><b>採用されたら、名前が図鑑に残る（TikTokリンク付き）</b><p>意見が採用された方は、完成カードに「育成アドバイザー」としてアカウント名を掲載し、名前から本人のTikTokプロフィールへ飛べるようにします。載せるのは名前と採用された回だけ ― コメント本文は伏せます。掲載・リンクを希望しない方は外します。</p></div>
+      </div>
+      <div class="rule">
+        <div class="ic dot">6</div>
+        <div><b>言いなりではなく、みんなで育てる</b><p>基本はコメントの声で育てますが、全部をそのまま受け入れるわけではありません。技術的に無理なもの・権利に触れるもの・期間内に収まらないものは見送り、矛盾する意見は園長が判断します。</p></div>
+      </div>
+      <div class="rule">
+        <div class="ic dot">7</div>
+        <div><b>遊ばれた回数を見える化する</b><p>完成カードには「遊ばれた回数」を表示します。数字が貯まってきたら、その回数で人気ランキングも出します。</p></div>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /panel-top -->
+
+  <div id="panel-done" role="tabpanel" aria-labelledby="tab-done" hidden>
+
+  <!-- 完成品一覧 -->
+  <section aria-labelledby="done-h">
+    <div class="sec-head">
+      <h2 id="done-h">完成品一覧</h2>
+      <p>完成したゲームがサムネイルで並ぶ棚です。</p>
+    </div>
+    <p class="done-lead">まだ完成品は0本です。1本目が完成したら、ここにサムネイル＋タイトル＋「遊ぶ」ボタンのカードが、完成した順に上から並んでいきます。下の枠は、その並び方のイメージです。</p>
+
+    <div class="game-grid">
+      <article class="gcard empty">
+        <div class="thumb" aria-hidden="true">?</div>
+        <div class="gbody">
+          <span class="gno dot">No.---</span>
+          <h3>？？？</h3>
+          <p class="gmeta">完成したら、ここにサムネイルとタイトルが入ります</p>
+        </div>
+      </article>
+      <article class="gcard empty">
+        <div class="thumb" aria-hidden="true">?</div>
+        <div class="gbody">
+          <span class="gno dot">No.---</span>
+          <h3>？？？</h3>
+          <p class="gmeta">完成したら、ここにサムネイルとタイトルが入ります</p>
+        </div>
+      </article>
+      <article class="gcard ad" aria-label="広告枠">
+        <div class="thumb"><span class="ad-tag">PR</span><span aria-hidden="true">AD</span></div>
+        <div class="gbody">
+          <span class="gno dot">広告枠</span>
+          <h3>ここに広告が入ります</h3>
+          <p class="gmeta">アフィリエイトのバナーやリンクを置くための枠です</p>
+        </div>
+      </article>
+      <article class="gcard empty">
+        <div class="thumb" aria-hidden="true">?</div>
+        <div class="gbody">
+          <span class="gno dot">No.---</span>
+          <h3>？？？</h3>
+          <p class="gmeta">完成したら、ここにサムネイルとタイトルが入ります</p>
+        </div>
+      </article>
+      <article class="gcard empty">
+        <div class="thumb" aria-hidden="true">?</div>
+        <div class="gbody">
+          <span class="gno dot">No.---</span>
+          <h3>？？？</h3>
+          <p class="gmeta">完成したら、ここにサムネイルとタイトルが入ります</p>
+        </div>
+      </article>
+      <article class="gcard empty">
+        <div class="thumb" aria-hidden="true">?</div>
+        <div class="gbody">
+          <span class="gno dot">No.---</span>
+          <h3>？？？</h3>
+          <p class="gmeta">完成したら、ここにサムネイルとタイトルが入ります</p>
+        </div>
+      </article>
+    </div>
+    <p class="shelf-note">※「PR」と付いた枠は広告（アフィリエイト）枠です。ゲームのカードとは枠の形と色を変えて、広告だと分かるようにしてあります。実際の広告リンクは、契約したアフィリエイトのものが入り次第ここに差し替わります。</p>
+
+    <div class="toolbox">
+      <h3>園長の道具箱</h3>
+      <div class="box">
+        <b>準備中</b>
+        <p>園長がゲーム作りや配信で実際に使っている道具・サービスを、ここに少しずつ並べていく予定のコーナーです。まだ中身はありません。</p>
+      </div>
+      <p class="pr-note">※ここにリンクを置く際は、アフィリエイト広告であることが分かるよう、必ず「PR」表記を付けて掲載します。</p>
+    </div>
+  </section>
+
+  </div><!-- /panel-done -->
+
+  <!-- ホーム画面に追加 -->
+  <section aria-labelledby="install-h">
+    <div class="sec-head">
+      <h2 id="install-h">ホーム画面に追加</h2>
+      <p>アプリみたいに開けるようになります</p>
+    </div>
+    <div class="shelf">
+      <p style="margin:6px 2px 10px">この図鑑は、スマホのホーム画面に追加すると<strong>アプリのようにフルスクリーンで開けて</strong>、一度開いたゲームは電波がなくても起動できます。</p>
+      <p style="margin:6px 2px"><strong>iPhone（Safari）:</strong> 画面下の「共有」ボタン → 「ホーム画面に追加」 → 「追加」</p>
+      <p style="margin:6px 2px 12px"><strong>Android（Chrome）:</strong> 右上のメニュー → 「アプリをインストール」または「ホーム画面に追加」</p>
+      <button type="button" class="btn" id="pwaInstallBtn" hidden>▶ ホーム画面に追加する</button>
+    </div>
+  </section>
+
+  <footer>
+    <p class="fin dot">クソゲー育成所 ― クソゲー図鑑</p>
+    <p>育成の様子はTikTok「クソゲー育成所」で投稿中。完成品が増えるたびに、この図鑑の棚が1つずつ埋まっていきます。</p>
+  </footer>
+
+</div>
+
+<div id="toast" role="status" aria-live="polite">これは見本カードです。1本目が完成したら、本物の「遊ぶ」ボタンが付きます。</div>
+
+<script>
+  (function(){
+    var toast = document.getElementById('toast');
+    var timer = null;
+    function showToast(msg){
+      toast.textContent = msg;
+      toast.classList.add('show');
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function(){ toast.classList.remove('show'); }, 2800);
+    }
+    document.getElementById('samplePlay').addEventListener('click', function(){
+      showToast('これは見本カードです。1本目が完成したら、本物の「遊ぶ」ボタンが付きます。');
+    });
+    var links = document.querySelectorAll('[data-advisor-link]');
+    for (var i = 0; i < links.length; i++){
+      links[i].addEventListener('click', function(e){
+        e.preventDefault();
+        showToast('これは見本です。完成カードでは、その方のTikTokプロフィールにそのまま飛べます。');
+      });
+    }
+    var tabs = document.querySelectorAll('.tab[data-panel]');
+    function showPanel(id){
+      for (var t = 0; t < tabs.length; t++){
+        var on = tabs[t].getAttribute('data-panel') === id;
+        tabs[t].setAttribute('aria-selected', on ? 'true' : 'false');
+        document.getElementById(tabs[t].getAttribute('data-panel')).hidden = !on;
+      }
+    }
+    for (var k = 0; k < tabs.length; k++){
+      tabs[k].addEventListener('click', function(){
+        showPanel(this.getAttribute('data-panel'));
+        document.querySelector('.tabs').scrollIntoView({ block: 'start' });
+      });
+    }
+    if (location.hash === '#done') showPanel('panel-done');
+  })();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js').catch(function () {});
+    });
+  }
+  var deferredPrompt = null;
+  var installBtn = document.getElementById('pwaInstallBtn');
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installBtn) installBtn.hidden = false;
+  });
+  if (installBtn) {
+    installBtn.addEventListener('click', function () {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.finally(function () {
+        deferredPrompt = null;
+        installBtn.hidden = true;
+      });
+    });
+  }
+</script>
+</body>
+</html>
