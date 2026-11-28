@@ -25,7 +25,7 @@ horror/index.html     No.001 真夜中の洋館
 battle/index.html     No.002 吹っ飛ばし対戦
 manifest.webmanifest  PWAマニフェスト
 sw.js                 サービスワーカー（オフラインキャッシュ）
-icons/                アイコン類
+*.png                 アイコン類（ルート直下に配置）
 ```
 
 静的サイトとして Cloudflare Pages で公開する前提の構成です。

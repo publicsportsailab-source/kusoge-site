@@ -3,15 +3,15 @@
    ゲームページ（/horror/ /battle/）は初回アクセス時にキャッシュして
    次回からオフラインでも開けるようにする（stale-while-revalidate）。
    ゲームを更新して再公開する時は、下の CACHE の番号を上げること。 */
-const CACHE = "kusoge-site-v1";
+const CACHE = "kusoge-site-v2";
 const CORE = [
   "/",
   "/index.html",
   "/manifest.webmanifest",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/icon-maskable-512.png",
-  "/icons/apple-touch-icon.png"
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable-512.png",
+  "/apple-touch-icon.png"
 ];
 
 self.addEventListener("install", (event) => {
