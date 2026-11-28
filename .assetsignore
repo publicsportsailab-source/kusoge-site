@@ -1,0 +1,4 @@
+# Files kept in the repository that must not be published as static assets.
+wrangler.jsonc
+.assetsignore
+README.md

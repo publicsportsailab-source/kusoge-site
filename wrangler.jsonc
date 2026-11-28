@@ -1,0 +1,9 @@
+{
+  // Workers Static Assets: serve the repository root as a static site.
+  // No Worker script (no "main") — static files only.
+  "name": "kusoge-site",
+  "compatibility_date": "2025-01-01",
+  "assets": {
+    "directory": "."
+  }
+}
