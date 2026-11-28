@@ -69,9 +69,10 @@
                  box-shadow: 0 1px 6px rgba(0,0,0,.55); }
       #stamFill { height: 100%; width: 100%; background: #b8d97a; border-radius: 99px; transition: width .08s linear; }
       #stamFill.low { background: #d96a5a; }
-      #modelError { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 40; display: none;
+      #modelError, #killerError { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 40; display: none;
                 font-size: 13px; font-weight: 700; color: #ffd7d2; background: rgba(80,10,8,.88); border: 1px solid rgba(255,120,110,.65);
                 padding: 8px 16px; border-radius: 8px; text-align: center; max-width: 92vw; line-height: 1.5; }
+      #killerError { top: 56px; }
       #banner { position: absolute; top: 21%; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none;
                 font-family: "Shippori Mincho B1", serif; font-weight: 800; font-size: clamp(17px, 3.4vw, 26px);
                 color: #f3ead2; text-shadow: 0 2px 10px #000, 0 0 26px rgba(120,0,0,.65); opacity: 0; transition: opacity .35s;
@@ -229,6 +230,7 @@
 
       <div id="stamWrap"><div id="stamLabel">スタミナ</div><div id="stamBar"><div id="stamFill"></div></div></div>
       <div id="modelError"></div>
+      <div id="killerError"></div>
       <div id="banner"></div>
       <div id="roomTag"></div>
       <div id="prompt"></div>
@@ -256,6 +258,7 @@
         <div class="pmBtns">
           <button class="bigbtn" id="btnResume" type="button">つづける</button>
           <button class="pmSub" id="btnToTitle" type="button">タイトルに戻る</button>
+          <a class="pmSub" href="https://kusoge-site.public-sports-ai-lab.workers.dev/" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;">図鑑に戻る</a>
         </div>
       </div>
       <div id="errBox"></div>
@@ -287,8 +290,9 @@
     var COLS=4, FLOORS=4;
     var ROOM_W=9, ROOM_D=7, FLOOR_H=3.2, W3=COLS*ROOM_W;   // 36m wide, 7m deep, 3.2m per floor
     /* character heights: the code-built heroine stands ~2.23m and the
-       code-built tailor ~1.92m; the MakeHuman tailor measures 1.627m
-       as modelled and is scaled uniformly to 1.7m. The heroine is
+       code-built tailor ~1.92m. The hunter is Monty (see
+       loadKillerGLB): ~1.64m in his hunched pose as modelled,
+       scaled by KILLER_SCALE (1.056) to ~1.73m. The heroine is
        Shino (VRoid Studio official sample, CC0): 1.645m as modelled
        to the top of her hair, scaled by SHINO_SCALE so she stands
        1.40m in the mansion, a full head and shoulders below him
@@ -298,13 +302,14 @@
        and detection ranges are logic values, not body values, and
        stay as they were. PLAYER_SCALE now only sizes the code-built
        scaffold, which is never displayed (see loadPlayerMH). */
-    var PLAYER_SCALE=1.39/1.392, KILLER_SCALE=1.7/1.627, EYE_H=1.30;
+    var PLAYER_SCALE=1.39/1.392, KILLER_SCALE=1.056, EYE_H=1.30;
     var SHINO_SCALE=1.40/1.645;   // Shino GLB: 1.645m as modelled -> 1.40m
-    /* the tailor's face-centre height once scaled to 1.7m (his eyes
-       sit at 1.52m in model space, ~1.59m scaled; the face centre is
-       a touch above that): the capture close-up camera frames from
-       this height, keeping his face ~0.93m from the camera */
-    var K_FACE_Y=1.60;
+    /* Monty's mask-centre height in the mansion: in the Walk pose
+       the death mask's centre sits ~1.40-1.44m up in model space
+       (~1.48-1.52m scaled), jutting ~0.37m in front of his origin
+       because of the hunch. The capture close-up camera frames from
+       this height, looking slightly up into the bowed mask. */
+    var K_FACE_Y=1.50;
     var STAIR_XS=[0.9,18,35.1];
     var DOOR_Z=5.5, DOOR_HALF=0.85;                          // doorway gap in each divider wall
     function floorY(f){return f*FLOOR_H;}
@@ -413,7 +418,7 @@
         safePoint:safePt, ambushRoom:ambushRoom, ambushRoomDone:false,
         killerHide:killerHideSpot, killerHideDone:false,
         got:{light:false,key:false,gatekey:false,fuse:false,carkey:false}, fuseInstalled:false, lightOn:false,
-        player:{x:4.5, z:3.5, f:3, yaw:0, pitch:0, moving:false, dashing:false, hidden:null, hideSeen:false,
+        player:{x:4.5, z:3.5, f:3, y:floorY(3), gy:floorY(3), yaw:0, pitch:0, moving:false, dashing:false, hidden:null, hideSeen:false,
                 stamina:100, exhausted:false, searchT:0, searchPoint:null, walkPh:0, stairCD:0, dead:false,
                 safeT:0, entering:null, hideYaw:Math.PI, stair:null, stairY:0},
         killer:{active:false, x:0, z:3.5, f:0, face:0, state:'absent', targetX:0, targetZ:3.5, targetF:0,
@@ -459,8 +464,9 @@
         tr.connect(tg); tg.connect(chaseGain.gain); tr.start();
       }catch(e){ AC=null; }
     }
-    function noiseBuffer(sec){ var b=AC.createBuffer(1,AC.sampleRate*sec,AC.sampleRate), d=b.getChannelData(0);
-      for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1; return b; }
+    var _nbCache={};
+    function noiseBuffer(sec){ if(_nbCache[sec]) return _nbCache[sec]; var b=AC.createBuffer(1,AC.sampleRate*sec,AC.sampleRate), d=b.getChannelData(0);
+      for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1; _nbCache[sec]=b; return b; }
     function env(g,t0,a,peak,dur){ g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(Math.max(peak,0.0002),t0+a);
       g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); }
     function panDest(pan){
@@ -1309,11 +1315,12 @@
        rounded torso, sphere head — and the same skin / cloth / hair
        material treatment as the girl, so he reads as a smooth,
        wrong-looking man rather than a stack of boxes. (The
-       MakeHuman GLB swaps in over this when it loads. This build
-       is never actually displayed — the tailor's every appearance
-       waits for the swap, and a failed load is retried instead —
-       it only scaffolds the swap and shares its design: big black
-       eyes, small mouth.) */
+       Monty GLB swaps in over this when it loads. This build
+       is never actually displayed — the hunter's every appearance
+       waits for the swap, and a failed load is retried with an
+       on-screen error notice instead — it only scaffolds the swap.
+       Its tape, shears and eye work are part of that retired
+       design and never reach the screen.) */
     function buildKiller(){
       var g=new THREE.Group();
       function B(w,h,d,c,x,y,z,parent){ var m=new THREE.Mesh(boxGeo(w,h,d),(c&&c.isMaterial)?c:mat(c)); m.position.set(x,y,z); (parent||g).add(m); return m; }
@@ -1392,32 +1399,33 @@
        VRoid Studio official sample, CC0: navy long hair, an ivory
        sleeveless one-piece dress made from her own body shape, brown
        loafers, bare legs; 1.645m as modelled, VRM humanoid bone
-       names J_Bip_*, 158 bones) and data:application/octet-stream;base64,<GLB omitted in site copy: identical bytes are embedded in the model loaders below> (the tailor,
-       MakeHuman/MPFB, gaunt, charcoal suit + burgundy tie, 1.627m).
-       Both are skinned and carry a Walk clip; the wrappers scale
-       them to 1.40m / 1.7m. Shino's export faces -z, so her loader
-       turns the model 180 degrees inside the wrapper to face +z
-       like the rest of the cast. Her face morphs were dropped (they
-       rest at zero, so dropping them is the bake) and her textures
-       downscaled at build time, keeping the file under 3MB. Loaded
-       async and swapped in for the code-built models.
+       names J_Bip_*, 158 bones) and data:application/octet-stream;base64,<GLB omitted in site copy: identical bytes are embedded in the model loaders below> (the hunter —
+       "Dr Monty" + death mask, CGTrader royalty-free: a bare-chested
+       old man whose whole face is covered by a black death mask
+       with red claw marks, gripping a pair of ~0.94m tailor's
+       shears in both hands; ~1.64m tall in his hunched pose as
+       modelled, Mixamo-style rig mixamorig:*, 65 bones). Both are
+       skinned and carry a Walk clip; the wrappers scale them to
+       1.40m / ~1.73m (KILLER_SCALE 1.056).
+       Shino's export faces -z, so her loader turns the model 180
+       degrees inside the wrapper to face +z like the rest of the
+       cast; Monty already faces +z. Their textures were downscaled
+       / re-encoded at build time, keeping each file under 3MB.
+       Loaded async and swapped in for the code-built models.
        The Walk clip is driven by scrubbing: the game's own walkPh
        (which advances only while the character actually steps) sets
        the clip time, and when the character stops, the phase eases
        to the nearest leg-passing point instead of freezing
-       mid-stride. The MakeHuman clip's arms keep the rig's A-pose
-       splay, so droopArm() rotates each upper arm back down toward
-       the body every frame after the mixer has posed the skeleton;
-       Shino's rig was baked arms-down at build time, so her loader
-       flags the parts vrm and the droop pass skips her. The
-       tailor's head tilt / nod are applied the same way, as
-       world-axis rotations on the head bone (headWorldRot). His
-       measuring tape is a code-built prop attached to his chest
-       bone and his shears ride his right wrist bone, and his face was made wrong at build time:
-       the skin texture carries big black sunken eyes and a small
-       mouth, the eyeball texture is solid black, and two flattened
-       black spheres sit over the eye sockets to make the eyes read
-       large and hollow in the capture close-up. */
+       mid-stride. No procedural fixes ride on either skeleton any
+       more: Shino's rig was baked arms-down at build time, and
+       Monty's hunch and head tilt are baked into his Walk clip
+       itself, so the old A-pose droop pass and the tailor's
+       procedural head tilt / nod were retired with him (droopArm /
+       headWorldRot below are kept only as unused helpers of the
+       previous model). Monty carries no code-built props either:
+       the measuring tape, the separate shears and the black eye
+       spheres all belonged to the old tailor and are gone — his
+       shears are part of the model. */
     var _mhV1=new THREE.Vector3(), _mhV2=new THREE.Vector3(), _mhV3=new THREE.Vector3();
     var _mhQ1=new THREE.Quaternion(), _mhQ2=new THREE.Quaternion();
     function updateMHAnim(parts, dt, moving, walkPh){
@@ -1458,7 +1466,7 @@
       var delta=_mhQ1.clone().invert().multiply(_mhQ2).multiply(_mhQ1);
       bone.quaternion.premultiply(delta);
     }
-    /* shared material finish for the MakeHuman pair: skin gets the
+    /* shared material finish for the GLB pair: skin gets the
        same soft sheen treatment as the code-built cast, and the
        opaque cloth / body materials lose the export's BLEND flag so
        they depth-sort like solid clothing */
@@ -1487,16 +1495,48 @@
     function mhBone(model, n){
       return model.getObjectByName(n)||model.getObjectByName(n.replace(/\./g,''));
     }
-    /* the tailor only ever appears as the MakeHuman model. If the
-       GLB fails to load, or arrives unusable, the load is retried
-       with a growing delay instead of falling back to the
-       code-built stand-in, and every appearance of his (first
-       spawn, ambushes, the locker trap) waits for killerReady() —
-       he is never seen as anything else. */
+    /* the hunter only ever appears as Monty (data:application/octet-stream;base64,<GLB omitted in site copy: identical bytes are embedded in the model loaders below>).
+       If the GLB fails to load, or arrives unusable, the load is
+       retried with a growing delay instead of falling back to the
+       code-built stand-in, every appearance of his (first spawn,
+       ambushes, the locker trap) waits for killerReady() — he is
+       never seen as anything else — and, like the heroine's loader,
+       every failure raises a visible on-screen error notice: a past
+       silent failure once left the wrong man on screen, so a broken
+       load must be obvious, never quiet. */
     var killerLoadTries=0;
     function killerReady(){ return !!(kParts&&kParts.mh); }
+    function showKillerError(final){
+      var el=document.getElementById('killerError');
+      if(!el) return;
+      el.textContent=final
+        ? '追跡者モデル（マスクの男）の読み込みに失敗しました。ページを再読み込みしてください。'
+        : '追跡者モデル（マスクの男）の読み込みに失敗しました。再試行しています…';
+      el.style.display='block';
+    }
+    function hideKillerError(){
+      var el=document.getElementById('killerError');
+      if(el) el.style.display='none';
+    }
+    /* pre-warm a freshly swapped-in GLB: compile its shaders and
+       upload its textures with one off-screen render NOW (at load
+       time, usually behind the title), so its first real appearance
+       — a spawn, an ambush, being spotted — does not pay that cost
+       in a single hitched frame */
+    function prewarmModel(wrap){
+      if(!renderer||!scene||!camera||!wrap) return;
+      try{
+        var pv=wrap.visible, px=wrap.position.x, py=wrap.position.y, pz=wrap.position.z;
+        wrap.visible=true; wrap.position.set(px,py-300,pz);
+        if(renderer.compile) renderer.compile(scene,camera);
+        renderer.render(scene,camera);
+        wrap.visible=pv; wrap.position.set(px,py,pz);
+      }catch(e){}
+    }
     function retryKillerLoad(){
-      if(killerReady()||killerLoadTries>=50) return;
+      if(killerReady()) return;
+      if(killerLoadTries>=50){ showKillerError(true); return; }
+      showKillerError(false);
       var delay=Math.min(20000, 1000*Math.pow(1.8, Math.min(killerLoadTries,5)));
       setTimeout(loadKillerGLB, delay);
     }
@@ -1509,51 +1549,26 @@
           var model=gltf.scene;
           mhSetupModel(model);
           function N(n){ return mhBone(model,n); }
-          var head=N('head'), armL=N('upperarm01.L'), armR=N('upperarm01.R');
-          var armL2=N('upperarm02.L'), armR2=N('upperarm02.R');
-          var wristR=N('wrist.R');
-          var spine=N('spine05')||N('spine04');
-          if(!head||!armL||!armR||!gltf.animations.length){ retryKillerLoad(); return; }
-          // his props, built in model space: the yellow measuring
-          // tape around his neck with its ends on his chest (the
-          // bundle is attach()ed to his chest bone below, so it
-          // rides the torso sway of the walk), and the tailor's
-          // shears in his right hand — staged at the wrist in model
-          // space below and attach()ed to the wrist bone, so they
-          // ride his hand instead of floating in front of his chest
-          // (where the capture close-up blew them up to fill the
-          // screen). The shears are sized like real tailor's shears,
-          // ~0.42m ring to tip.
-          var metalM=new THREE.MeshStandardMaterial({color:0xb9bec9, roughness:0.32, metalness:0.85});
-          var darkMetalM=new THREE.MeshStandardMaterial({color:0x6d727e, roughness:0.45, metalness:0.7});
-          var tapeM=new THREE.MeshStandardMaterial({color:0xc9a44f, roughness:0.6});
-          var props=new THREE.Group(); model.add(props);
-          var tape=new THREE.Mesh(new THREE.TorusGeometry(0.115,0.017,8,24),tapeM);
-          tape.position.set(0,1.5,0.01); tape.rotation.x=1.25; tape.castShadow=true; props.add(tape);
-          [[-0.055,0.3,0.07],[0.06,0.24,-0.06]].forEach(function(cfg){
-            var strip=new THREE.Mesh(new THREE.BoxGeometry(0.035,cfg[1],0.008),tapeM);
-            strip.position.set(cfg[0],1.47-cfg[1]/2+0.06,0.2); strip.rotation.z=cfg[2]; strip.castShadow=true; props.add(strip);
-          });
-          var scis=new THREE.Group(); model.add(scis);
-          var scisBaseX=0.38;   // blades tipped down-forward from the hand
-          scis.rotation.x=scisBaseX;
-          var bladeGeo=new THREE.BoxGeometry(0.026,0.014,0.34); bladeGeo.translate(0,0,0.19);
-          var blade1=new THREE.Mesh(bladeGeo,metalM); blade1.position.x=-0.014; blade1.castShadow=true; scis.add(blade1);
-          var blade2=new THREE.Mesh(bladeGeo,metalM); blade2.position.x=0.014; blade2.castShadow=true; scis.add(blade2);
-          var ringGeo=new THREE.TorusGeometry(0.038,0.011,8,16);
-          var ring1=new THREE.Mesh(ringGeo,darkMetalM); ring1.position.set(-0.04,0,-0.055); scis.add(ring1);
-          var ring2=new THREE.Mesh(ringGeo,darkMetalM); ring2.position.set(0.04,0,-0.055); scis.add(ring2);
-          // huge black eyes over his own: flattened glossy spheres
-          // seated on the eye sockets, riding the head bone
-          var eyeMat=new THREE.MeshPhysicalMaterial({color:0x060607, roughness:0.16, clearcoat:0.65, clearcoatRoughness:0.25});
-          var eyeMeshes=[];
-          [-1,1].forEach(function(sd){
-            var eye=new THREE.Mesh(new THREE.SphereGeometry(0.02,14,12),eyeMat);
-            eye.scale.set(1.15,1.35,0.55); eye.position.set(0.031*sd,1.52,0.13);
-            model.add(eye); eyeMeshes.push(eye);
-          });
+          // Mixamo-style bone names: the GLTFLoader strips the
+          // colon out of 'mixamorig:Head' as it loads (mhBone only
+          // strips dots, the MPFB spelling), so the head is looked
+          // up under its colon-stripped name first. The head guard
+          // is what proves the rig survived the loader — a GLB
+          // whose bones did not is retried with the error notice
+          // up, never silently swapped in.
+          var head=model.getObjectByName('mixamorigHead')||N('mixamorig:Head');
+          var clip=null;
+          for(var ci=0;ci<gltf.animations.length;ci++){
+            if(gltf.animations[ci].name==='Walk'){ clip=gltf.animations[ci]; break; }
+          }
+          if(!clip&&gltf.animations.length) clip=gltf.animations[0];
+          if(!head||!clip){ retryKillerLoad(); return; }
+          // no props, no face work, no procedural pose fixes: the
+          // death mask, the shears gripped in both hands and the hunched,
+          // head-tilted gait are all part of the model and its Walk
+          // clip, exactly as authored
           var wrap=new THREE.Group();
-          wrap.scale.setScalar(KILLER_SCALE);   // 1.627m GLB -> 1.7m, feet stay on the floor
+          wrap.scale.setScalar(KILLER_SCALE);   // ~1.64m hunched GLB x1.056 -> ~1.73m, feet stay on the floor
           wrap.add(model);
           if(killerGroup){
             wrap.visible=killerGroup.visible;
@@ -1564,24 +1579,13 @@
             wrap.visible=false;
           }
           scene.add(wrap);
-          wrap.updateMatrixWorld(true);
-          // stage the shears at his right wrist (world -> model
-          // space) before the wrist bone takes them over
-          if(wristR){
-            wristR.getWorldPosition(_mhV1);
-            scis.position.copy(model.worldToLocal(_mhV1.clone()));
-            scis.position.y-=0.04; scis.position.z+=0.03;
-            wrap.updateMatrixWorld(true);
-          }
-          if(spine) spine.attach(props);
-          if(wristR) wristR.attach(scis);
-          eyeMeshes.forEach(function(e){ head.attach(e); });
+          prewarmModel(wrap);
           var mixer=new THREE.AnimationMixer(model);
-          var action=mixer.clipAction(gltf.animations[0]); action.play();
+          var action=mixer.clipAction(clip); action.play();
           killerGroup=wrap;
-          kParts={group:wrap, mh:true, mixer:mixer, action:action, clipDur:gltf.animations[0].duration, phase:0,
-                  head:head, headBindQ:head.quaternion.clone(), armL:armL, armR:armR, armL2:armL2, armR2:armR2,
-                  blade1:blade1, blade2:blade2, scis:scis, scisBaseX:scisBaseX, capTilt:0};
+          kParts={group:wrap, mh:true, mixer:mixer, action:action, clipDur:clip.duration, phase:0,
+                  head:head};
+          hideKillerError();
         }catch(e){ retryKillerLoad(); }
       }, undefined, function(){ retryKillerLoad(); });
     }
@@ -1652,6 +1656,7 @@
             wrap.visible=false;
           }
           scene.add(wrap);
+          prewarmModel(wrap);
           var mixer=new THREE.AnimationMixer(model);
           var action=mixer.clipAction(clip); action.play();
           playerGroup=wrap;
@@ -1816,7 +1821,7 @@
       faceDirV=new THREE.Vector3();
       spot=new THREE.SpotLight(0xffe6b0,0,30,0.64,0.85,0);
       spot.position.set(0.14,-0.12,0); camera.add(spot);
-      spot.castShadow=false;   // render() switches it on once the light burns
+      spot.castShadow=true;   // always on: toggling a shadow-casting light at runtime recompiles every shader in the scene — a visible hitch the moment the torch is first lit
       spot.shadow.mapSize.set(1024,1024);
       spot.shadow.camera.near=0.35; spot.shadow.camera.far=28;
       spot.shadow.bias=-0.004; spot.shadow.normalBias=0.02;
@@ -2111,106 +2116,6 @@
         floorGroups[f].traverse(function(o){ if(o.isMesh) o.receiveShadow=true; });
       }
       buildParent=null;
-      /* ---------- KayKit (CC0) dressing: real modelled props from
-         the KayKit Dungeon Remastered pack, loaded the same way as
-         the killer GLB and scattered as pure decoration — candles
-         on desks, plates and bottles in the dining room, chairs at
-         desks, barrels and chests in the store rooms, a banner on
-         the living-room wall. They carry no colliders, no search
-         points and no hide spots: gameplay is untouched. Each model
-         is normalised (bottom-centre at its origin) and tinted down
-         toward the mansion's palette before being cloned into the
-         floor groups, so floor culling covers them too. ---------- */
-      (function(){
-        if(!THREE.GLTFLoader) return;
-        var TINT=new THREE.Color(0xcabfab);
-        // [file, floor, col, x-in-room, z, y, scale, rotY, glowAt(0=none, else flame height fraction), fitH]
-        var DECOR=[
-          ['candle_lit',0,2,2.62,0.5,0.78,0.5,0,0.94,0],
-          ['candle_lit',1,3,5.55,0.5,0.78,0.5,0,0.94,0],
-          ['candle_lit',2,0,4.45,0.5,0.78,0.5,0,0.94,0],
-          ['candle_lit',1,0,5.6,0.55,1.26,0.42,0,0.94,0],
-          ['candle_triple',0,0,8.35,0.8,0,0.95,0.3,0.9,0],
-          ['candle_triple',3,2,0.65,0.8,0,0.95,-0.3,0.9,0],
-          ['chair',1,2,4.5,1.55,0,0.62,Math.PI,0,0],
-          ['chair',2,2,7.55,1.55,0,0.62,Math.PI,0,0],
-          ['chair',2,3,1.95,1.55,0,0.62,Math.PI,0,0],
-          ['plate_food_A',0,2,1.72,0.82,0.78,0.5,0.4,0,0],
-          ['plate',0,2,2.38,0.88,0.78,0.5,0,0,0],
-          ['bottle_A_green',0,2,2.32,0.42,0.78,0.5,0,0,0],
-          ['bottle_A_brown',1,1,1.68,0.5,0.95,0.4,0,0,0],
-          ['barrel_small',0,3,0.75,0.9,0,0.85,0,0,0],
-          ['barrel_small',2,1,8.25,0.85,0,0.85,0.5,0,0],
-          ['barrel_small',2,1,7.5,0.7,0,0.68,0,0,0],
-          ['chest',3,0,1.35,0.85,0,0.8,0.2,0,0],
-          ['trunk_medium_A',3,1,8.2,0.75,0,0.9,-0.15,0,0],
-          ['trunk_medium_A',0,1,8.25,0.7,0,0.9,0.1,0,0],
-          ['banner_patternA_red',0,0,4.5,6.8,0.92,0,Math.PI,0,2.0],
-          ['banner_patternA_red',2,3,4.5,6.8,0.92,0,Math.PI,0,2.0],
-          ['shelf_small_candles',2,0,0.62,0.5,0,0.95,0,0.85,0],
-          ['stool',2,3,3.4,1.15,0,0.8,0.4,0,0],
-          ['stool',2,2,3.1,1.25,0,0.8,0,0,0],
-          // a second dressing pass for the mansion's new residents:
-          // a cloth-covered dining table set for a meal nobody ate,
-          // a side table in the music room, trunks and crates in the
-          // attic and garage, and a lit wall torch beside the middle
-          // staircase on every floor
-          ['table_long_tablecloth',0,2,4.5,3.5,0,0,Math.PI/2,0,0.78],
-          ['plate_food_B',0,2,3.95,3.25,0.78,0,0.4,0,0.13],
-          ['plate_food_A',0,2,5.05,3.75,0.78,0.5,-0.3,0,0.13],
-          ['bottle_B_green',0,2,5.15,3.15,0.78,0,0,0,0.30],
-          ['candle_thin_lit',0,2,4.5,3.55,0.78,0,0,0.95,0.30],
-          ['table_medium',2,3,4.3,1.85,0,0,0.2,0,0.60],
-          ['candle_thin_lit',2,3,4.3,1.85,0.60,0,0,0.95,0.28],
-          ['trunk_large_B',3,0,6.6,5.9,0,0,-0.25,0,0.62],
-          ['crates_stacked',0,3,1.25,5.55,0,0,0.15,0,1.5],
-          ['keg',0,3,7.45,5.85,0,0,0,0,0.95],
-          ['torch_mounted',0,1,7.9,0.16,1.72,0,0,0.92,0.60],
-          ['torch_mounted',1,1,7.9,0.16,1.72,0,0,0.92,0.60],
-          ['torch_mounted',2,1,7.9,0.16,1.72,0,0,0.92,0.60],
-          ['torch_mounted',3,1,7.9,0.16,1.72,0,0,0.92,0.60]
-        ];
-        var byFile={};
-        DECOR.forEach(function(d){ (byFile[d[0]]=byFile[d[0]]||[]).push(d); });
-        Object.keys(byFile).forEach(function(fname){
-          var url='assets/kaykit/'+fname+(fname==='chest'?'.glb':'.gltf.glb');
-          new THREE.GLTFLoader().load(url, function(gltf){
-            try{
-              var model=gltf.scene;
-              var bb=new THREE.Box3().setFromObject(model);
-              var ctr=new THREE.Vector3(); bb.getCenter(ctr);
-              var proto=new THREE.Group();
-              model.position.set(-ctr.x,-bb.min.y,-ctr.z);
-              proto.add(model);
-              var ph=bb.max.y-bb.min.y;
-              model.traverse(function(o){
-                if(!o.isMesh) return;
-                o.receiveShadow=true; o.castShadow=false;
-                if(o.material&&o.material.isMeshStandardMaterial){
-                  o.material=o.material.clone();
-                  if(o.material.color) o.material.color.multiply(TINT);
-                  o.material.roughness=Math.max(o.material.roughness||0.8,0.82);
-                  o.material.metalness=0;
-                }
-              });
-              byFile[fname].forEach(function(d){
-                var s=d[9]? d[9]/ph : d[6];
-                var m=proto.clone();
-                m.scale.setScalar(s);
-                m.rotation.y=d[7];
-                m.position.set(d[2]*ROOM_W+d[3], floorY(d[1])+d[5], d[4]);
-                floorGroups[d[1]].add(m);
-                if(d[8]){
-                  var sm=new THREE.Sprite(new THREE.SpriteMaterial({map:glintTex,transparent:true,depthWrite:false,opacity:0.4,color:0xffb45e}));
-                  sm.scale.set(0.36,0.36,1);
-                  sm.position.set(d[2]*ROOM_W+d[3], floorY(d[1])+d[5]+ph*s*d[8], d[4]);
-                  floorGroups[d[1]].add(sm);
-                }
-              });
-            }catch(e){ /* a missing prop never breaks the house */ }
-          }, undefined, function(){ /* load failed: skip this prop */ });
-        });
-      })();
       // every floor's colliders are final now: build the killer's
       // navmesh zones from them (once; see buildNavMeshes)
       buildNavMeshes();
@@ -2532,8 +2437,10 @@
       p.stamina=Math.max(6,p.stamina-55);
       if(p.stamina<38) p.exhausted=true;
       p.safeT=3.2;
-      var awayP=(p.x<k.x)?-1:1;
-      p.x+=awayP*1.5; collide(p,0.34,p.f);
+      // she stays exactly where she broke free — only he is
+      // shoved back and goes down. (An earlier build also knocked
+      // HER 1.5m sideways, which could throw her clean into the
+      // next room before she had taken a single step.)
       var awayDir=(k.x>=p.x)?1:-1;
       k.x+=awayDir*3.4; k.z+=(k.z>=p.z?0.8:-0.8); collide(k,0.34,k.f);
       k.face=Math.atan2(p.x-k.x,p.z-k.z)+Math.PI;
@@ -2558,7 +2465,7 @@
 
     /* ---------- killer AI ---------- */
     function spawnKiller(){
-      // he only ever appears as the MakeHuman model: until it has
+      // he only ever appears as the Monty model: until it has
       // loaded, the spawn is deferred (spawnDone stays false, so
       // the frame loop keeps asking) rather than showing the
       // code-built stand-in
@@ -2992,7 +2899,7 @@
       // a capture needs both of them off the stairs: mid-flight
       // their floor numbers flip at the landing while their bodies
       // are still a flight apart
-      if(!p.hidden&&!p.stair&&!k.stair&&p.safeT<=0&&k.state!=='stunned'&&k.f===p.f&&Math.hypot(k.x-p.x,k.z-p.z)<0.85&&G.mode==='play'){
+      if(!p.hidden&&!p.stair&&!k.stair&&p.safeT<=0&&k.state!=='stunned'&&k.f===p.f&&Math.hypot(k.x-p.x,k.z-p.z)<0.85&&Math.abs(feetYOf(k)-p.y)<1.1&&G.mode==='play'){
         startStruggle('仕立て屋の男に捕まった…');
       }
     }
@@ -3054,6 +2961,7 @@
       var st=ch.stair, last=st.pts[st.pts.length-1];
       ch.x=last.x; ch.z=last.z;
       ch.f=st.toF; ch.stair=null; ch.stairY=floorY(ch.f); ch.stairCD=0.6;
+      if('gy' in ch){ ch.gy=floorY(ch.f); ch.y=ch.gy; }   // the heroine's free-walk ground height resyncs when a (debug-only) traversal ends
     }
     /* advance a character along its stair path; returns true when
        the traversal has finished */
@@ -3082,7 +2990,7 @@
       }
       return false;
     }
-    function feetYOf(ch){ return ch.stair? ch.stairY : floorY(ch.f); }
+    function feetYOf(ch){ if(ch.stair) return ch.stairY; if(typeof ch.gy==='number') return ch.y; return floorY(ch.f); }
     /* the trigger zones at the foot of each flight: stepping into
        one while moving along the flight starts the climb (lane A
        foot goes up, lane B top comes down) */
@@ -3095,6 +3003,107 @@
       }
       return null;
     }
+    /* ---------- free-walk stairs: the flights are ordinary floor ----------
+       The heroine no longer rides a fixed traversal when she steps
+       on a flight (that path still exists above, but now only the
+       killer — and the debug hook — use it). Instead her ground
+       height is a continuous function of where she stands: each
+       lane of each switchback is a ramp (lane A climbs the lower
+       half of a floor over its 3.4m run, lane B the upper half,
+       back the other way), the far end of the run is the mid
+       landing where both ramps meet, and everywhere else the
+       ground is the flat floor of the nearest storey. Movement
+       accepts a step only when the ground there is within a
+       stair-step of her current height, so she can stop, turn and
+       walk back down at any point, never slides without input, and
+       cannot step off a flight sideways into the void. Her logical
+       floor follows the height (flipping at the mid landing,
+       exactly where the old traversal flipped it). */
+    function inStairHole(x,z,f){
+      // floor f has no slab over a stairwell: the middle band
+      // (z 1.6..3.4) above each flight run is open
+      if(f===0||z<1.6||z>3.4) return false;
+      for(var si=0;si<STAIR_XS.length;si++){
+        var lx=(x-STAIR_XS[si])*stairDirn(si);
+        if(lx>=-0.3&&lx<=3.7) return true;
+      }
+      return false;
+    }
+    function overOwnFlight(x,z,f){
+      // the space above floor f's own ascending flight (lane A) is
+      // occupied by the flight itself: the slab underneath it is
+      // not a place she can stand
+      if(f>=FLOORS-1||z<0||z>1.66) return false;
+      for(var si=0;si<STAIR_XS.length;si++){
+        var lx=(x-STAIR_XS[si])*stairDirn(si);
+        if(lx>=-0.05&&lx<=3.95) return true;
+      }
+      return false;
+    }
+    function groundHeightAt(x,z,curY){
+      var best=null, bd=1e9;
+      function cand(y){ var d=Math.abs(y-curY); if(d<bd){ bd=d; best=y; } }
+      for(var f=0;f<FLOORS;f++){
+        if(inStairHole(x,z,f)||overOwnFlight(x,z,f)) continue;
+        cand(floorY(f));
+      }
+      for(var si=0;si<STAIR_XS.length;si++){
+        var sx=STAIR_XS[si], d=stairDirn(si), lx=(x-sx)*d;
+        if(lx<-0.55||lx>3.95) continue;
+        var t=Math.max(0,Math.min(1,lx/3.4));
+        // the lanes split exactly at the slab edge (z=1.66): the
+        // ground at a step's TARGET is decided by that side's lane
+        // alone, so crossing between the flights mid-run — where
+        // they sit a full half-floor apart — is refused like the
+        // divider it is, while the ends (foot / landing), where
+        // the two surfaces meet, cross freely
+        if(z>=0&&z<=1.66){ for(var b=0;b<FLOORS-1;b++) cand(floorY(b)+t*(FLOOR_H/2)); }
+        if(z>=1.66&&z<=3.5){ for(var b2=0;b2<FLOORS-1;b2++) cand(floorY(b2)+FLOOR_H-t*(FLOOR_H/2)); }
+      }
+      return best;
+    }
+    function onStairTerrain(x,z,y){
+      for(var si=0;si<STAIR_XS.length;si++){
+        var sx=STAIR_XS[si], d=stairDirn(si), lx=(x-sx)*d;
+        if(lx<-0.6||lx>4.0||z<0||z>3.55) continue;
+        var t=Math.max(0,Math.min(1,lx/3.4));
+        for(var b=0;b<FLOORS-1;b++){
+          if(z<=1.78&&Math.abs(y-(floorY(b)+t*(FLOOR_H/2)))<0.8) return true;
+          if(z>=1.55&&Math.abs(y-(floorY(b)+FLOOR_H-t*(FLOOR_H/2)))<0.8) return true;
+        }
+      }
+      return false;
+    }
+    /* one frame of free movement for the heroine: try the full
+       step, then each axis alone (so she slides along a flight's
+       edge instead of sticking), accepting only ground within a
+       step of her current height */
+    function movePlayerFree(p,mx,mz){
+      var ox=p.x, oz=p.z;
+      function attempt(nx,nz){
+        var ny=groundHeightAt(nx,nz,p.gy);
+        if(ny===null||Math.abs(ny-p.gy)>0.62) return false;
+        p.x=nx; p.z=nz; p.gy=ny; return true;
+      }
+      if(!attempt(ox+mx,oz+mz)&&!attempt(ox+mx,oz)) attempt(ox,oz+mz);
+      if(onStairTerrain(p.x,p.z,p.gy)){
+        // on a flight, furniture placed in the flight's way does
+        // not block her (the flights were always walked past it),
+        // but the room divider walls still do: never cross one here
+        [ROOM_W,ROOM_W*2,ROOM_W*3].forEach(function(dvx){
+          if((ox-dvx)*(p.x-dvx)<0) p.x=(ox<dvx)? dvx-0.35 : dvx+0.35;
+        });
+        p.x=Math.max(0.35,Math.min(W3-0.35,p.x));
+        p.z=Math.max(0.35,Math.min(ROOM_D-0.35,p.z));
+      }else{
+        collide(p,0.34,p.f);
+        // collide() may have pushed her a step sideways: re-ground
+        // her there instead of leaving her floating or sunk
+        var gy2=groundHeightAt(p.x,p.z,p.gy);
+        if(gy2!==null&&Math.abs(gy2-p.gy)<=0.62) p.gy=gy2;
+      }
+    }
+
     /* the debug / harness entry: ask the heroine to take the
        stairs in direction dir from wherever she stands */
     function doStairButton(dir){
@@ -3176,28 +3185,22 @@
         var rx=-f.z, rz=f.x;
         var vx=(f.x*iz+rx*ix), vz=(f.z*iz+rz*ix);
         var vl=Math.hypot(vx,vz)||1;
-        p.x+=vx/vl*speed*dt; p.z+=vz/vl*speed*dt;
-        collide(p,0.34,p.f);
+        // free movement everywhere, stairs included: the ground
+        // height under the new position decides whether the step
+        // happens — no auto-climb, no sliding, full stop / turn /
+        // walk-back control on the flights themselves
+        movePlayerFree(p, vx/vl*speed*dt, vz/vl*speed*dt);
         p.walkPh+=dt*(p.dashing?11:8);
         pStepTimer-=dt;
         if(pStepTimer<=0){ playStep(p.dashing?0.14:0.07,false); pStepTimer=p.dashing?0.23:0.34; }
-        // walking into the foot of a flight starts the climb — no
-        // button involved. The climb direction counts, and so does
-        // walking straight at the flight from the room (the flights
-        // hug the back wall, so their feet are approached head-on
-        // as often as along). One exception: the garage breaker
-        // stands at the foot of the east stair, so while its
-        // interact (or any exit's) is on offer, walking at it uses
-        // the panel instead of the stairs.
-        if(p.stairCD<=0){
-          var trg=stairTriggerAt(p.x,p.z,p.f);
-          if(trg){
-            var it2=currentInteract();
-            var guarded=it2&&(it2.kind==='fuse'||it2.kind==='info'||it2.kind==='escapeFront'||it2.kind==='escapeCar'||it2.kind==='locked');
-            if(!guarded&&((vx/vl)*stairDirn(trg.si)>0.25||(vz/vl)<-0.3)) startStairWalk(p,trg.dir,3.3);
-          }
-        }
       }
+      // her feet ease onto the ground height (flat floor or stair
+      // ramp) and her logical floor follows it, flipping at the
+      // mid landing — this runs moving or not, so stopping halfway
+      // up a flight leaves her standing on the treads
+      p.y+=(p.gy-p.y)*Math.min(1,dt*22);
+      if(Math.abs(p.gy-p.y)<0.004) p.y=p.gy;
+      p.f=Math.max(0,Math.min(FLOORS-1,Math.round(p.gy/FLOOR_H)));
     }
 
     /* ---------- proximity audio ---------- */
@@ -3246,6 +3249,20 @@
       boxes.push({x1:W3-0.05,y1:fy,z1:-0.25,x2:W3+0.25,y2:fy+FLOOR_H,z2:ROOM_D+0.25});
       boxes.push({x1:0,y1:fy,z1:-0.25,x2:W3,y2:fy+FLOOR_H,z2:0.05});
       boxes.push({x1:0,y1:fy,z1:ROOM_D-0.05,x2:W3,y2:fy+FLOOR_H,z2:ROOM_D+0.25});
+      // the floor slabs at this floor's level and the one above,
+      // with their stairwell openings cut out: while she climbs,
+      // the camera may not sink into the slab beside the flight
+      // (the wood-grain full-screen frame from the old build)
+      [f,f+1].forEach(function(L){
+        if(L<1||L>FLOORS-1) return;
+        var sy=floorY(L);
+        boxes.push({x1:-0.1,y1:sy-0.16,z1:-0.1,x2:W3+0.1,y2:sy+0.02,z2:1.66});
+        boxes.push({x1:-0.1,y1:sy-0.16,z1:3.34,x2:W3+0.1,y2:sy+0.02,z2:ROOM_D+0.1});
+        var holes=STAIR_XS.map(function(sx2,si2){ var d2=stairDirn(si2); return [Math.min(sx2,sx2+d2*3.4)-0.25, Math.max(sx2,sx2+d2*3.4)+0.25]; }).sort(function(a,b){return a[0]-b[0];});
+        var cur=0;
+        holes.forEach(function(h){ if(h[0]>cur) boxes.push({x1:cur,y1:sy-0.16,z1:1.66,x2:h[0],y2:sy+0.02,z2:3.34}); cur=Math.max(cur,h[1]); });
+        if(cur<W3) boxes.push({x1:cur,y1:sy-0.16,z1:1.66,x2:W3,y2:sy+0.02,z2:3.34});
+      });
       camBoxCache[f]=boxes;
       return boxes;
     }
@@ -3260,11 +3277,19 @@
       return tmin;
     }
     function resolveCam(p,cx,cy,cz){
-      var ax=p.x, ay=floorY(p.f)+1.35, az=p.z;
+      var ax=p.x, ay=feetYOf(p)+1.35, az=p.z;
       var dx=cx-ax, dy=cy-ay, dz=cz-az;
       var len=Math.sqrt(dx*dx+dy*dy+dz*dz);
       if(len<0.001) return {x:cx,y:cy,z:cz};
-      var boxes=camWallBoxes(p.f), best=1;
+      // test the walls/slabs of her floor and both neighbours: on
+      // a flight she is between floors, and the wall that buries
+      // the camera may belong to either one
+      var boxes=[];
+      for(var bf=Math.max(0,p.f-1);bf<=Math.min(FLOORS-1,p.f+1);bf++){
+        var bb=camWallBoxes(bf);
+        for(var bj=0;bj<bb.length;bj++) boxes.push(bb[bj]);
+      }
+      var best=1;
       for(var i=0;i<boxes.length;i++){
         var t=segBoxT(ax,ay,az,dx,dy,dz,boxes[i]);
         if(t!==null&&t<best) best=t;
@@ -3302,20 +3327,20 @@
       }else if(G.mode==='struggle'||G.mode==='caught'){
         // CAPTURE CLOSE-UP — interrupts both first- and third-person
         // play. He stands 1.05m in front of her (the same spot the
-        // killer sync below uses), turned back to face her, head
-        // centre K_FACE_Y up on the built-in tailor. The camera
-        // stays essentially at her eyes and looks at a point just
-        // under his chin, so his face is ~0.93m away and the frame
-        // holds his head and shoulders with a little air around
-        // them — an earlier cut put the camera a hand's breadth
-        // from his face, which read as merely close rather than
-        // frightening (user feedback); leaving 'struggle' changes
-        // camKey and the normal view snaps back.
+        // killer sync below uses), turned back to face her. Monty's
+        // mask centre sits K_FACE_Y up but juts ~0.37m toward her
+        // out of his hunched neck, and the mask's face is bowed
+        // down toward her, so the camera drops well below the mask
+        // centre and looks up into it: the frame holds the whole
+        // mask — claw marks, mouth slits — with his shoulders
+        // looming over the edges. The mask ends up ~0.7m from the
+        // lens; leaving 'struggle' changes camKey and the normal
+        // view snaps back.
         var fs=pFwd();
         var fhY=floorY(p.f)+K_FACE_Y;
         var fcX=p.x+fs.x*1.05, fcZ=p.z+fs.z*1.05;
-        lookTX=fcX-fs.x*0.10; lookTY=fhY-0.14; lookTZ=fcZ-fs.z*0.10;
-        cxp=p.x+fs.x*0.02; cyp=fhY-0.10; czp=p.z+fs.z*0.02;
+        lookTX=fcX-fs.x*0.35; lookTY=fhY+0.03; lookTZ=fcZ-fs.z*0.35;
+        cxp=p.x+fs.x*0.02; cyp=fhY-0.26; czp=p.z+fs.z*0.02;
         yaw=p.yaw; pitch=0.03;
         useLook=true;
       }else if(third){
@@ -3331,10 +3356,14 @@
           var ddw=Math.hypot(p.x-dvv*ROOM_W,p.z-DOOR_Z);
           if(ddw<1.7) doorBlend=Math.max(doorBlend,1-ddw/1.7);
         }
-        var camDist=3.0-1.0*doorBlend;
+        // on a flight the stairwell is narrow: pull the camera in
+        // and lower it, so it stays inside the well with her
+        // instead of dragging along the walls and the slab edge
+        var onStair=Math.abs(p.gy-floorY(p.f))>0.25||nearStair(p.x,p.z);
+        var camDist=(3.0-1.0*doorBlend)*(onStair?0.66:1);
         var baseY=feetYOf(p);   // her feet: floor level, or mid-staircase while she climbs
         cxp=p.x-f3.x*camDist; czp=p.z-f3.z*camDist;
-        cyp=baseY+1.88-0.25*doorBlend-Math.sin(p.pitch)*1.25+(p.moving?Math.abs(Math.sin(p.walkPh))*0.02:0);
+        cyp=baseY+(onStair?1.6:1.88)-0.25*doorBlend-Math.sin(p.pitch)*1.25+(p.moving?Math.abs(Math.sin(p.walkPh))*0.02:0);
         cxp=Math.max(0.32,Math.min(W3-0.32,cxp));
         czp=Math.max(0.35,Math.min(ROOM_D-0.35,czp));
         cyp=Math.max(baseY+0.55,Math.min(baseY+FLOOR_H-0.3,cyp));
@@ -3388,8 +3417,6 @@
       var spotGoal=(G.got.light&&G.lightOn&&G.mode!=='title')?10:0;
       spotCur+=(spotGoal-spotCur)*0.25;
       spot.intensity=spotCur;
-      var wantCast=spotCur>0.25;
-      if(spot.castShadow!==wantCast) spot.castShadow=wantCast;
       glowLight.intensity=(G.got.light&&G.lightOn)?1.3:2.3;
       // capture close-up light: fade in only while he holds her, and
       // ride just in front of the camera, aimed with it at his face
@@ -3415,22 +3442,12 @@
             var f=pFwd();
             killerGroup.position.set(p.x+f.x*1.05, floorY(p.f), p.z+f.z*1.05);
             killerGroup.rotation.set(0,Math.atan2(-f.x,-f.z),0);
-            // his neck cricks further over while he holds her, so the
-            // tilt reads clearly in the close-up; the normal sync
-            // below resumes setting the head pose the frame he lets go
+            // the hunch and bowed head baked into his Walk clip are
+            // what read in the close-up; no extra neck work is layered
+            // on top (the old tailor's procedural crick went with him)
             if(kParts&&kParts.head){
               if(kParts.mh){
-                kParts.capTilt=(kParts.capTilt||0)+(0.32-(kParts.capTilt||0))*Math.min(1,dt*5);
                 updateMHAnim(kParts,dt,false,k.walkPh);
-                droopArm(kParts.armL,kParts.armL2,killerGroup.rotation.y);
-                droopArm(kParts.armR,kParts.armR2,killerGroup.rotation.y);
-                // the Walk clip carries no head track, so the mixer
-                // never resets this bone: restore the bind pose
-                // before the tilt, or it would ratchet frame over
-                // frame until the neck corkscrewed
-                if(kParts.headBindQ) kParts.head.quaternion.copy(kParts.headBindQ);
-                headWorldRot(kParts.head,-f.x,0,-f.z,kParts.capTilt);
-                headWorldRot(kParts.head,-f.z,0,f.x,0.10);
               }else{
                 kParts.head.rotation.z+=(0.30-kParts.head.rotation.z)*Math.min(1,dt*5);
               }
@@ -3461,25 +3478,18 @@
             killerGroup.position.set(kSmPos.x,kSmPos.y,kSmPos.z);
             killerGroup.rotation.set(0,kSmFace,0);
             if(kParts){
-              // head: held at a fixed tilt, but every few seconds it
-              // snaps sharply further over, holds, then eases back
+              // (code-built scaffold only) head: held at a fixed tilt,
+              // but every few seconds it snaps sharply further over,
+              // holds, then eases back
               var twPer=(k.state==='chase')?4.3:7.3, twPh=t%twPer, twTilt=0;
               if(twPh<0.13) twTilt=0.17*(twPh/0.13);
               else if(twPh<1.05) twTilt=0.17;
               else if(twPh<1.3) twTilt=0.17*(1-(twPh-1.05)/0.25);
               if(kParts.mh){
-                // MakeHuman tailor: the Walk clip poses the skeleton;
-                // the A-pose arms are pulled down, the head tilt and
-                // nod ride on top as world-axis bone rotations, and
-                // the shears rock gently with the gait
-                kParts.capTilt=0;
+                // Monty: the Walk clip poses the whole skeleton,
+                // hunch, tilted head and shears in hand included —
+                // nothing procedural rides on top of it
                 updateMHAnim(kParts,dt,walking,k.walkPh);
-                droopArm(kParts.armL,kParts.armL2,kSmFace);
-                droopArm(kParts.armR,kParts.armR2,kSmFace);
-                if(kParts.headBindQ) kParts.head.quaternion.copy(kParts.headBindQ);   // see the struggle branch: no clip track resets this bone
-                headWorldRot(kParts.head,Math.sin(kSmFace),0,Math.cos(kSmFace),0.09+Math.sin(t*0.9)*0.02+twTilt);
-                headWorldRot(kParts.head,Math.cos(kSmFace),0,-Math.sin(kSmFace),(k.state==='chase')?0.13:0.05);
-                if(kParts.scis) kParts.scis.rotation.x=(kParts.scisBaseX||0)+Math.sin(k.walkPh)*0.06*kSwing;
               }else{
                 var sw=Math.sin(k.walkPh)*0.55*kSwing;
                 kParts.legL.rotation.x=sw; kParts.legR.rotation.x=-sw;
@@ -3505,7 +3515,9 @@
               // counter-rotate them around X to open and close
               kParts.blade1.rotation.x=kParts.base.bladeAX+open*0.45;
               kParts.blade2.rotation.x=kParts.base.bladeBX-open*0.45;
-            }else{
+            }else if(kParts.blade1&&kParts.blade2){
+              // code-built stand-in only: Monty's shears are part of
+              // his skinned mesh and have no separate blades to swing
               kParts.blade1.rotation.y=open; kParts.blade2.rotation.y=-open;
             }
           }
@@ -3630,13 +3642,8 @@
           else if(it) label=it.label;
           else if(nearStair(G.player.x,G.player.z)){
             stairLabel=true;
-            var trg2=stairTriggerAt(G.player.x,G.player.z,G.player.f);
             if(G.player.stair) label=(G.player.stair.dir>0)?'階段を登っている…':'階段を降りている…';
-            else if(trg2&&trg2.dir>0) label='階段　そのまま進むと'+(G.player.f+2)+'階へ登る';
-            else if(trg2) label='階段　そのまま進むと'+(G.player.f)+'階へ降りる';
-            else if(G.player.f<FLOORS-1&&G.player.f>0) label='階段　手前の段に進むと登り、奥の段に進むと降りる';
-            else if(G.player.f===FLOORS-1) label='階段　奥の段に進むと降りる（上はない）';
-            else label='階段　手前の段に進むと登る（下はない）';
+            else label='階段　歩いてそのまま登り降りできる';
           }
           if(label){ elPrompt.textContent=label; elPrompt.style.opacity=1; btnAct.textContent=G.invest?'身を引く':(G.player.hidden?'出る':(stairLabel?'階段':(label.length>7?label.slice(0,7):label))); }
           else{ elPrompt.style.opacity=0; btnAct.textContent='調べる'; }
@@ -3716,7 +3723,7 @@
         '◆ <b>電灯と隠れ場所</b>：ベッド・カーテンに隠れている間、懐中電灯を点けたままだと光が漏れて、同じ部屋の男に気づかれる。隠れている間も電灯ボタンで消せる。ロッカーは密閉なので光は漏れない<br>'+
         '◆ <b>調べられ始めたら</b>：隠れ場所がガタガタ揺れ始めたら発見寸前。揺れ始めの0.8秒以内に画面を3回タップすると、間一髪で身を引いて逃げられる<br>'+
         '◆ <b>ダッシュ</b>：速いが音でバレやすく、スタミナも切れる<br>'+
-        '◆ <b>階段</b>：ボタンはない。階段の手前の段（奥の壁沿い）に進むとそのまま登り、奥の段に進むと降りる。登り切るまで少し時間がかかるので、追われている時は注意<br>'+
+        '◆ <b>階段</b>：ボタンはない。階段は普通の通路と同じで、歩いて自由に登り降りできる。途中で止まったり、引き返したりもできる<br>'+
         '◆ <b>掴まれても終わりじゃない</b>：画面のどこをタップしても連打になる。振りほどけば男は転倒し、しばらく起き上がれない<br>'+
         '◆ ハサミの音と足音は、自分の向いている方向を基準に左右から聞こえる。イヤホン推奨。キーボード（WASD/矢印・E・Shift・Q/Rで振り向き）でも操作できる'+
         '</div>'+
@@ -3790,7 +3797,7 @@
           '<div class="stat"><div class="v">'+G.struggleCount+'回</div><div class="k">捕まった回数</div></div>'+
           '<div class="stat"><div class="v">'+G.escapes+'回</div><div class="k">連打で振りほどいた</div></div>'+
           '</div>'+
-          '</div><div class="panelFoot"><button class="bigbtn" id="btnRetry" type="button">もう一度挑戦</button></div>';
+          '</div><div class="panelFoot"><button class="bigbtn" id="btnRetry" type="button">もう一度挑戦</button><br><a class="pmSub" href="https://kusoge-site.public-sports-ai-lab.workers.dev/" target="_blank" rel="noopener" style="margin-top:12px;text-decoration:none;">図鑑に戻る</a></div>';
       }else{
         elOverlay.innerHTML='<div class="panel">'+
           '<h1><span class="red">つかまった…</span></h1><div class="sub">'+how+'</div>'+
@@ -3801,7 +3808,7 @@
           '<div class="stat"><div class="v">'+G.struggleCount+'回</div><div class="k">捕まった回数</div></div>'+
           '<div class="stat"><div class="v">'+G.escapes+'回</div><div class="k">連打で振りほどいた</div></div>'+
           '</div>'+
-          '</div><div class="panelFoot"><button class="bigbtn" id="btnRetry" type="button">リトライ</button></div>';
+          '</div><div class="panelFoot"><button class="bigbtn" id="btnRetry" type="button">リトライ</button><br><a class="pmSub" href="https://kusoge-site.public-sports-ai-lab.workers.dev/" target="_blank" rel="noopener" style="margin-top:12px;text-decoration:none;">図鑑に戻る</a></div>';
       }
       document.getElementById('btnRetry').addEventListener('click',function(){ initAudio(); startGame(); });
     }
@@ -3809,7 +3816,7 @@
     /* ---------- debug hooks (used by the verification harness) ---------- */
     window.__horror={
       get state(){ return G?{mode:G.mode,view:G.view,elapsed:G.elapsed,got:G.got,fuseInstalled:G.fuseInstalled,
-        player:{x:G.player.x,z:G.player.z,f:G.player.f,yaw:G.player.yaw,hidden:!!G.player.hidden,hideSeen:G.player.hideSeen,stamina:G.player.stamina,entering:!!G.player.entering,safeT:G.player.safeT,stair:!!G.player.stair,stairY:G.player.stairY},
+        player:{x:G.player.x,z:G.player.z,f:G.player.f,y:G.player.y,gy:G.player.gy,yaw:G.player.yaw,hidden:!!G.player.hidden,hideSeen:G.player.hideSeen,stamina:G.player.stamina,entering:!!G.player.entering,safeT:G.player.safeT,stair:!!G.player.stair,stairY:G.player.stairY},
         killer:{active:G.killer.active,state:G.killer.state,x:G.killer.x,z:G.killer.z,f:G.killer.f,silent:!!G.killer.silent,fallen:!!G.killer.fallen,snipHoldT:G.killer.snipHoldT||0,stair:!!G.killer.stair,stairY:G.killer.stairY},
         invest:G.invest?{t:G.invest.t,dur:G.invest.dur,taps:G.invest.taps}:null,
         hintShown:G.hintShown,
@@ -3829,7 +3836,7 @@
       spawnNow:function(){ if(G&&!G.spawnDone) spawnKiller(); },
       give:function(id){ if(G){G.got[id]=true; chips[id].classList.add('got'); if(id==='light'){btnLight.disabled=false; if(torchMesh) torchMesh.visible=true;} updateObjective();} },
       installFuse:function(){ if(G){G.got.fuse=true; G.fuseInstalled=true; updateObjective();} },
-      teleport:function(f,x,z){ if(G){G.player.stair=null; G.player.f=f; G.player.x=x; if(z!==undefined) G.player.z=z;} },
+      teleport:function(f,x,z){ if(G){G.player.stair=null; G.player.f=f; G.player.gy=floorY(f); G.player.y=G.player.gy; G.player.x=x; if(z!==undefined) G.player.z=z;} },
       look:function(yaw,pitch){ if(G){G.player.yaw=yaw; if(pitch!==undefined) G.player.pitch=pitch;} },
       killerTo:function(f,x,z){ if(G){G.killer.stair=null; G.killer.f=f; G.killer.x=x; if(z!==undefined) G.killer.z=z;} },
       setKillerState:function(s){ if(G){ killerSetState(s); if(s==='search') beginSearch(); } },
