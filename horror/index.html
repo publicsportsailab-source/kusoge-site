@@ -305,7 +305,7 @@
 
     /* ---------- world layout (metres) ---------- */
     var COLS=4, FLOORS=4;
-    var ROOM_W=9, ROOM_D=7, FLOOR_H=3.2, W3=COLS*ROOM_W;   // 36m wide, 7m deep, 3.2m per floor
+    var ROOM_W=11.7, ROOM_D=9.1, FLOOR_H=4.0, W3=COLS*ROOM_W;   // 46.8m wide, 9.1m deep, 4.0m per floor (the mansion grew ~30% in plan and 3.2m -> 4.0m in ceiling height so the stairs and the chase camera have room to breathe)
     /* character heights: the code-built heroine stands ~2.23m and the
        code-built tailor ~1.92m. The hunter is Monty (see
        loadKillerGLB): ~1.64m in his hunched pose as modelled,
@@ -313,7 +313,7 @@
        Shino (VRoid Studio official sample, CC0): 1.645m as modelled
        to the top of her hair, scaled by SHINO_SCALE so she stands
        1.40m in the mansion, a full head and shoulders below him
-       against the 3.2m ceilings, the 2.25m door lintels and the
+       against the 4.0m ceilings, the 2.25m door lintels and the
        2.05m lockers. EYE_H is her eye level, unchanged at 1.30m, for
        the first-person, title and hiding cameras. Movement speeds
        and detection ranges are logic values, not body values, and
@@ -327,8 +327,13 @@
        because of the hunch. The capture close-up camera frames from
        this height, looking slightly up into the bowed mask. */
     var K_FACE_Y=1.50;
-    var STAIR_XS=[0.9,18,35.1];
-    var DOOR_Z=5.5, DOOR_HALF=0.85;                          // doorway gap in each divider wall
+    var STAIR_XS=[0.9,23.4,45.9];
+    /* one flight of a switchback: STEPS treads of RUN metres climb
+       half a floor, so the rise per step (RISE, ~0.154m) stays
+       gentler than the old 0.16m even though the floor is taller;
+       RUNLEN is the flight's full run along x */
+    var STEPS=13, RUN=0.34, RUNLEN=STEPS*RUN, RISE=(FLOOR_H/2)/STEPS;
+    var DOOR_Z=7.15, DOOR_HALF=0.85;                          // doorway gap in each divider wall
     function floorY(f){return f*FLOOR_H;}
     function roomOfX(x){return Math.max(0,Math.min(COLS-1,(x/ROOM_W)|0));}
     function roomIdx(f,c){return f*COLS+c;}
@@ -346,7 +351,7 @@
       if(z===undefined||z<0.1||z>3.5) return false;
       return STAIR_XS.some(function(sx,si){
         var d=(si===STAIR_XS.length-1)?-1:1;
-        var x1=Math.min(sx,sx+d*3.4), x2=Math.max(sx,sx+d*3.4);
+        var x1=Math.min(sx,sx+d*RUNLEN), x2=Math.max(sx,sx+d*RUNLEN);
         return x>=x1&&x<=x2;
       });
     }
@@ -354,8 +359,8 @@
        furniture type (most pieces hug the back wall, the car sits mid-garage) */
     function propZ(t){
       switch(t){
-        case 'car': return 3.1;
-        case 'door': return 6.5;
+        case 'car': return 4.0;
+        case 'door': return ROOM_D-0.5;
         case 'bed': return 1.5;
         case 'curtain': return 0.32;
         case 'breaker': return 0.22;
@@ -364,23 +369,31 @@
     }
     function propPos(rd,pr){ return { x: rd.c*ROOM_W + pr.dx*(ROOM_W/360), z: propZ(pr.t) }; }
 
+    /* furniture placement, audited against the stairwells: no prop
+       may sit in a stair lane, over an opening, or on an entrance
+       apron. Stair 1 runs through room column 0 (dx >= 200 there),
+       stair 2 through column 2 (dx >= 172), stair 3 through column
+       3 (dx <= 160); column 1 has no stair. (Before this audit the
+       beds of the master bedroom and the children's room stood ON
+       the flights, a locker blocked the second flight, and the
+       garage's breaker panel hung inside the third.) */
     var ROOM_DEFS=[
-      {f:0,c:0,name:'居間',       props:[{t:'sofa',dx:78,s:1},{t:'tv',dx:205,s:1},{t:'locker',dx:308,hide:'ロッカー'}]},
+      {f:0,c:0,name:'居間',       props:[{t:'sofa',dx:215,s:1},{t:'tv',dx:268,s:1},{t:'locker',dx:322,hide:'ロッカー'}]},
       {f:0,c:1,name:'玄関ホール', props:[{t:'shoecab',dx:64,s:1},{t:'door',dx:180,exit:'front'},{t:'umbrella',dx:298,s:1}]},
-      {f:0,c:2,name:'ダイニング', props:[{t:'desk',dx:82,s:1},{t:'shelf',dx:196,s:1},{t:'curtain',dx:308,hide:'カーテン'}]},
-      {f:0,c:3,name:'車庫',       props:[{t:'toolbox',dx:58,s:1},{t:'shelf',dx:118,s:1},{t:'car',dx:215,exit:'car'},{t:'breaker',dx:322,exit:'breaker'}]},
-      {f:1,c:0,name:'主寝室',     props:[{t:'bed',dx:95,hide:'ベッド'},{t:'dresser',dx:238,s:1},{t:'desk',dx:308,s:1}]},
+      {f:0,c:2,name:'ダイニング', props:[{t:'desk',dx:185,s:1},{t:'shelf',dx:245,s:1},{t:'curtain',dx:315,hide:'カーテン'}]},
+      {f:0,c:3,name:'車庫',       props:[{t:'toolbox',dx:52,s:1},{t:'shelf',dx:105,s:1},{t:'car',dx:150,exit:'car'},{t:'breaker',dx:140,exit:'breaker'}]},
+      {f:1,c:0,name:'主寝室',     props:[{t:'bed',dx:212,hide:'ベッド'},{t:'dresser',dx:262,s:1},{t:'desk',dx:318,s:1}]},
       {f:1,c:1,name:'浴室',       props:[{t:'sink',dx:78,s:1},{t:'curtain',dx:200,hide:'カーテン'},{t:'shelf',dx:298,s:1}]},
-      {f:1,c:2,name:'客間',       props:[{t:'locker',dx:66,hide:'ロッカー'},{t:'desk',dx:180,s:1},{t:'bookshelf',dx:288,s:1}]},
-      {f:1,c:3,name:'図書室',     props:[{t:'bookshelf',dx:82,s:1},{t:'desk',dx:200,s:1},{t:'locker',dx:308,hide:'ロッカー'}]},
-      {f:2,c:0,name:'書斎',       props:[{t:'bookshelf',dx:82,s:1},{t:'desk',dx:200,s:1},{t:'curtain',dx:308,hide:'カーテン'}]},
+      {f:1,c:2,name:'客間',       props:[{t:'locker',dx:182,hide:'ロッカー'},{t:'desk',dx:240,s:1},{t:'bookshelf',dx:310,s:1}]},
+      {f:1,c:3,name:'図書室',     props:[{t:'bookshelf',dx:55,s:1},{t:'desk',dx:105,s:1},{t:'locker',dx:150,hide:'ロッカー'}]},
+      {f:2,c:0,name:'書斎',       props:[{t:'bookshelf',dx:208,s:1},{t:'desk',dx:258,s:1},{t:'curtain',dx:320,hide:'カーテン'}]},
       {f:2,c:1,name:'倉庫',       props:[{t:'boxes',dx:80,s:1},{t:'shelf',dx:196,s:1},{t:'boxes',dx:298,s:1}]},
-      {f:2,c:2,name:'子供部屋',   props:[{t:'bed',dx:92,hide:'ベッド'},{t:'toybox',dx:222,s:1},{t:'desk',dx:302,s:1}]},
-      {f:2,c:3,name:'音楽室',     props:[{t:'desk',dx:78,s:1},{t:'sofa',dx:196,s:1},{t:'curtain',dx:308,hide:'カーテン'}]},
-      {f:3,c:0,name:'屋根裏倉庫', props:[{t:'boxes',dx:82,s:1},{t:'shelf',dx:196,s:1},{t:'locker',dx:308,hide:'ロッカー'}]},
+      {f:2,c:2,name:'子供部屋',   props:[{t:'bed',dx:188,hide:'ベッド'},{t:'toybox',dx:248,s:1},{t:'desk',dx:315,s:1}]},
+      {f:2,c:3,name:'音楽室',     props:[{t:'desk',dx:52,s:1},{t:'sofa',dx:102,s:1},{t:'curtain',dx:150,hide:'カーテン'}]},
+      {f:3,c:0,name:'屋根裏倉庫', props:[{t:'boxes',dx:206,s:1},{t:'shelf',dx:256,s:1},{t:'locker',dx:320,hide:'ロッカー'}]},
       {f:3,c:1,name:'隠し部屋',   props:[{t:'desk',dx:82,s:1},{t:'bookshelf',dx:200,s:1},{t:'curtain',dx:308,hide:'カーテン'}]},
-      {f:3,c:2,name:'展望室',     props:[{t:'sofa',dx:78,s:1},{t:'tv',dx:196,s:1},{t:'desk',dx:302,s:1}]},
-      {f:3,c:3,name:'使用人部屋', props:[{t:'bed',dx:92,hide:'ベッド'},{t:'dresser',dx:222,s:1},{t:'toolbox',dx:302,s:1}]}
+      {f:3,c:2,name:'展望室',     props:[{t:'sofa',dx:185,s:1},{t:'tv',dx:245,s:1},{t:'desk',dx:315,s:1}]},
+      {f:3,c:3,name:'使用人部屋', props:[{t:'bed',dx:58,hide:'ベッド'},{t:'dresser',dx:108,s:1},{t:'toolbox',dx:148,s:1}]}
     ];
 
     var ITEMS=[
@@ -435,12 +448,12 @@
         safePoint:safePt, ambushRoom:ambushRoom, ambushRoomDone:false,
         killerHide:killerHideSpot, killerHideDone:false,
         got:{light:false,key:false,gatekey:false,fuse:false,carkey:false}, fuseInstalled:false, lightOn:false,
-        player:{x:4.5, z:3.5, f:3, y:floorY(3), gy:floorY(3), yaw:0, pitch:0, moving:false, dashing:false, hidden:null, hideSeen:false,
+        player:{x:5.9, z:4.6, f:3, y:floorY(3), gy:floorY(3), yaw:0, pitch:0, moving:false, dashing:false, hidden:null, hideSeen:false,
                 stamina:100, exhausted:false, searchT:0, searchPoint:null, walkPh:0, stairCD:0, dead:false,
                 safeT:0, entering:null, hideYaw:Math.PI, stair:null, stairY:0},
-        killer:{active:false, x:0, z:3.5, f:0, face:0, state:'absent', targetX:0, targetZ:3.5, targetF:0,
+        killer:{active:false, x:0, z:ROOM_D/2, f:0, face:0, state:'absent', targetX:0, targetZ:ROOM_D/2, targetF:0,
                 stair:null, stairY:0, stairCD:0,
-                lastSeenX:0, lastSeenZ:3.5, lastSeenF:0, loseT:0, stateT:0, wanderPts:[], wanderI:0, pauseT:0,
+                lastSeenX:0, lastSeenZ:ROOM_D/2, lastSeenF:0, loseT:0, stateT:0, wanderPts:[], wanderI:0, pauseT:0,
                 snipPh:0, walkPh:0, leaveT:0, appearT:-99,
                 silent:false, silentT:0, nextSilent:rr(10,18), fallen:false,
                 snipHoldT:0, silenceMuteSnip:false},
@@ -947,6 +960,20 @@
     var PR_CAP=1.75;
     var floorGroups=[];
     var propGroups=[];   // per floor: the furniture prop groups (shadow casters)
+    /* per floor: the stairwell-band slab pieces that form that
+       floor's walking surface around the openings (its own floor
+       band segments plus the ceiling band segments of the floor
+       below, which sit directly underneath). Each carries a cloned
+       material so the third-person stair fade can make just the
+       pieces around the active stairwell translucent while the
+       heroine is on a flight — see updateSlabFade. */
+    var slabFade=[];
+    function regSlab(f,mesh,x1,x2){
+      if(!mesh) return mesh;
+      mesh.material=mesh.material.clone();
+      if(f>=0&&f<FLOORS) (slabFade[f]=slabFade[f]||[]).push({m:mesh,x1:Math.min(x1,x2),x2:Math.max(x1,x2),op:1});
+      return mesh;
+    }
     var killerBlob=null;
     var dustPts=null, dustGeo=null, dustMat=null, dustBase=null, dustPhase=null;
     var DUST_N=70;
@@ -1901,45 +1928,83 @@
         // floor (wood planks) + ceiling slabs. On floors with a floor
         // below, the slab is built in pieces so each stairwell keeps a
         // real opening (z 1.66..3.34 along the stair x runs) for the
-        // descending flight to drop through.
-        if(f===0){
-          boxM(W3,0.14,ROOM_D,floorMat(13,3),W3/2,fy-0.07,ROOM_D/2);
-        }else{
-          var holeIv=STAIR_XS.map(function(sx2,si2){
-            var d2=(si2===STAIR_XS.length-1)?-1:1;
-            return [Math.min(sx2,sx2+d2*3.4)-0.25, Math.max(sx2,sx2+d2*3.4)+0.25];
-          }).sort(function(p,q){return p[0]-q[0];});
-          boxM(W3,0.14,1.66,floorMat(13,1),W3/2,fy-0.07,0.83);
-          boxM(W3,0.14,ROOM_D-3.34,floorMat(13,2),W3/2,fy-0.07,(3.34+ROOM_D)/2);
-          var segX=0;
+        // descending flight to drop through. The stairwell band is
+        // laid in short chunks (registered in slabFade) so the
+        // third-person stair fade can later make just the chunks
+        // around one opening translucent.
+        var holeIv=STAIR_XS.map(function(sx2,si2){
+          var d2=(si2===STAIR_XS.length-1)?-1:1;
+          return [Math.min(sx2,sx2+d2*RUNLEN)-0.25, Math.max(sx2,sx2+d2*RUNLEN)+0.25];
+        }).sort(function(p,q){return p[0]-q[0];});
+        // lay the stairwell band of a slab (this floor's floor, or
+        // its ceiling) between the openings, in chunks of ~2.4m
+        function bandRun(y2,matFn,regF){
+          var bx=0;
+          function chunk(x1,x2){
+            if(x2-x1<0.05) return;
+            var rx=Math.max(1,Math.round((x2-x1)*0.36));
+            var m=boxM(x2-x1,0.14,1.68,matFn(rx),(x1+x2)/2,y2,2.5);
+            if(regF>=0) regSlab(regF,m,x1,x2);
+          }
           holeIv.forEach(function(iv){
-            if(iv[0]>segX) boxM(iv[0]-segX,0.14,1.68,floorMat(3,1),(segX+iv[0])/2,fy-0.07,2.5);
-            segX=Math.max(segX,iv[1]);
+            var cx=bx;
+            while(iv[0]-cx>2.4){ chunk(cx,cx+2.4); cx+=2.4; }
+            chunk(cx,iv[0]);
+            bx=Math.max(bx,iv[1]);
           });
-          if(segX<W3) boxM(W3-segX,0.14,1.68,floorMat(3,1),(segX+W3)/2,fy-0.07,2.5);
-          // pale oak trim framing each opening, wide enough to
-          // catch the light: the rim of the stairwell — and the
-          // slab edge you can bump into beside a flight — reads
-          // at a glance instead of vanishing into the dark
+          var ex=bx;
+          while(W3-ex>2.4){ chunk(ex,ex+2.4); ex+=2.4; }
+          chunk(ex,W3);
+        }
+        if(f===0){
+          boxM(W3,0.14,ROOM_D,floorMat(17,4),W3/2,fy-0.07,ROOM_D/2);
+        }else{
+          boxM(W3,0.14,1.66,floorMat(17,1),W3/2,fy-0.07,0.83);
+          boxM(W3,0.14,ROOM_D-3.34,floorMat(17,2),W3/2,fy-0.07,(3.34+ROOM_D)/2);
+          bandRun(fy-0.07,function(rx){return floorMat(rx,1);},f);
+          // a thick, dark frame standing proud of the floorboards
+          // around each opening: the rim of the stairwell reads at
+          // a glance as the edge of a hole — never as more floor —
+          // and the slab edge you can bump into beside a flight is
+          // just as visible
           holeIv.forEach(function(iv){
-            box(iv[1]-iv[0],0.06,0.14,0x9a7a48,(iv[0]+iv[1])/2,fy-0.01,1.62);
-            box(iv[1]-iv[0],0.06,0.14,0x9a7a48,(iv[0]+iv[1])/2,fy-0.01,3.38);
-            box(0.14,0.06,1.9,0x9a7a48,iv[0]+0.02,fy-0.01,2.5);
-            box(0.14,0.06,1.9,0x9a7a48,iv[1]-0.02,fy-0.01,2.5);
+            box(iv[1]-iv[0],0.09,0.24,0x2a1c10,(iv[0]+iv[1])/2,fy+0.028,1.60);
+            box(iv[1]-iv[0],0.09,0.24,0x2a1c10,(iv[0]+iv[1])/2,fy+0.028,3.40);
+            box(0.24,0.09,2.04,0x2a1c10,iv[0]+0.03,fy+0.028,2.5);
+            box(0.24,0.09,2.04,0x2a1c10,iv[1]-0.03,fy+0.028,2.5);
           });
         }
-        boxM(W3,0.14,ROOM_D,texMat(0x33291f,'wood',13,3),W3/2,fy+FLOOR_H+0.07,ROOM_D/2);
+        // the ceiling of this floor is the underside of the storey
+        // above, and it is built to match: it hangs BELOW that
+        // floor's slab (spanning fy+FLOOR_H-0.27 .. -0.13, so its
+        // top stays under the slab's underside and the walking
+        // surface above is the slab itself, exactly at floorY) and
+        // it is cut with the same stairwell openings, so a flight
+        // dropping through a floor is never plugged by a flat lid
+        // at floor level — the descending treads stay visible from
+        // the entrance above, and nobody sinks through a phantom
+        // floor on the way down. (The old full slab sat ON TOP of
+        // the floor above, 0..0.14 proud of it, lidding every
+        // opening shut.)
+        var ceilY=fy+FLOOR_H-0.20;
+        if(f===FLOORS-1){
+          boxM(W3,0.14,ROOM_D,texMat(0x33291f,'wood',17,4),W3/2,ceilY,ROOM_D/2);
+        }else{
+          boxM(W3,0.14,1.66,texMat(0x33291f,'wood',17,1),W3/2,ceilY,0.83);
+          boxM(W3,0.14,ROOM_D-3.34,texMat(0x33291f,'wood',17,2),W3/2,ceilY,(3.34+ROOM_D)/2);
+          bandRun(ceilY,function(rx){return texMat(0x33291f,'wood',rx,1);},f+1);
+        }
         // ceiling beams: two dark timbers per room, so the ceiling
         // has structure and shadow lines instead of a flat lid
         for(var bm=0;bm<COLS;bm++){
           var bcx=bm*ROOM_W+ROOM_W/2;
-          box(0.2,0.24,ROOM_D,0x2a1c11,bcx-1.9,fy+FLOOR_H-0.12,ROOM_D/2);
-          box(0.2,0.24,ROOM_D,0x2a1c11,bcx+1.9,fy+FLOOR_H-0.12,ROOM_D/2);
+          box(0.2,0.24,ROOM_D,0x2a1c11,bcx-1.9,fy+FLOOR_H-0.26,ROOM_D/2);
+          box(0.2,0.24,ROOM_D,0x2a1c11,bcx+1.9,fy+FLOOR_H-0.26,ROOM_D/2);
         }
         // back & front walls (wallpaper) with a darker wainscot band
-        boxM(W3,FLOOR_H,0.14,texMat(wallTexPal[f],'wall',15,1),W3/2,fy+FLOOR_H/2,-0.07);
+        boxM(W3,FLOOR_H,0.14,texMat(wallTexPal[f],'wall',20,1),W3/2,fy+FLOOR_H/2,-0.07);
         box(W3,0.95,0.05,0x35272e,W3/2,fy+0.48,0.03);
-        boxM(W3,FLOOR_H,0.14,texMat(wallTexPal[f],'wall',15,1),W3/2,fy+FLOOR_H/2,ROOM_D+0.07);
+        boxM(W3,FLOOR_H,0.14,texMat(wallTexPal[f],'wall',20,1),W3/2,fy+FLOOR_H/2,ROOM_D+0.07);
         box(W3,0.95,0.05,0x35272e,W3/2,fy+0.48,ROOM_D-0.03);
         // panel stiles across the wainscot, so the band reads as
         // framed wood panelling instead of one flat stripe
@@ -1961,14 +2026,14 @@
         box(0.03,0.15,ROOM_D,0x201812,W3-0.025,fy+0.075,ROOM_D/2);
         box(W3,0.05,0.055,0x4a3421,W3/2,fy+0.99,0.035);
         box(W3,0.05,0.055,0x4a3421,W3/2,fy+0.99,ROOM_D-0.035);
-        box(W3,0.1,0.05,0x2c2016,W3/2,fy+FLOOR_H-0.05,0.04);
-        box(W3,0.1,0.05,0x2c2016,W3/2,fy+FLOOR_H-0.05,ROOM_D-0.04);
+        box(W3,0.1,0.05,0x2c2016,W3/2,fy+FLOOR_H-0.27,0.04);
+        box(W3,0.1,0.05,0x2c2016,W3/2,fy+FLOOR_H-0.27,ROOM_D-0.04);
         // a carpet rug in the middle of each room (not the garage)
         var rugCols=[0x6e3542,0x39506b,0x51603c,0x6b5636];
         for(var rc=0;rc<COLS;rc++){
           if(ROOM_DEFS[roomIdx(f,rc)].name==='車庫') continue;
-          var rug=new THREE.Mesh(new THREE.PlaneGeometry(5.8,2.6), texMat(rugCols[(f+rc)%4],'carpet',2,2));
-          rug.rotation.x=-Math.PI/2; rug.position.set(rc*ROOM_W+ROOM_W/2,fy+0.012,5.3); floorGroups[f].add(rug);
+          var rug=new THREE.Mesh(new THREE.PlaneGeometry(7.4,3.4), texMat(rugCols[(f+rc)%4],'carpet',2,2));
+          rug.rotation.x=-Math.PI/2; rug.position.set(rc*ROOM_W+ROOM_W/2,fy+0.012,ROOM_D-2.2); floorGroups[f].add(rug);
         }
         // windows on the back wall (garage gets a shutter instead)
         for(var cix=0;cix<COLS;cix++){
@@ -2009,13 +2074,13 @@
           // rose, drop rod, a dark shade and a warm bulb, with the
           // same faked light pool as the stair lamps — atmosphere
           // only, the real light count does not change
-          cyl(0.17,0.21,0.05,0x2c2016,wx,fy+FLOOR_H-0.03,3.5);
-          box(0.03,0.42,0.03,0x1d1712,wx,fy+FLOOR_H-0.26,3.5);
-          cyl(0.05,0.24,0.19,(rd0.name==='車庫')?0x3a3f45:0x274435,wx,fy+FLOOR_H-0.55,3.5);
+          cyl(0.17,0.21,0.05,0x2c2016,wx,fy+FLOOR_H-0.26,ROOM_D/2);
+          box(0.03,0.42,0.03,0x1d1712,wx,fy+FLOOR_H-0.47,ROOM_D/2);
+          cyl(0.05,0.24,0.19,(rd0.name==='車庫')?0x3a3f45:0x274435,wx,fy+FLOOR_H-0.72,ROOM_D/2);
           var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.055,10,8), new THREE.MeshBasicMaterial({color:0xffd98a}));
-          bulb.position.set(wx,fy+FLOOR_H-0.66,3.5); floorGroups[f].add(bulb);
+          bulb.position.set(wx,fy+FLOOR_H-0.83,ROOM_D/2); floorGroups[f].add(bulb);
           var pool2=new THREE.Mesh(poolGeo,poolMat);
-          pool2.rotation.x=-Math.PI/2; pool2.position.set(wx,fy+0.016,3.5); pool2.renderOrder=2;
+          pool2.rotation.x=-Math.PI/2; pool2.position.set(wx,fy+0.016,ROOM_D/2); pool2.renderOrder=2;
           floorGroups[f].add(pool2);
         }
         // divider walls with a doorway gap at DOOR_Z
@@ -2059,80 +2124,115 @@
         // floor only the climbing one.
         STAIR_XS.forEach(function(sx,si){
           var dirn=(si===STAIR_XS.length-1)?-1:1;
-          // the flights are real, walkable geometry: ten treads of
-          // 0.16m rise make exactly half a floor (1.6m) per flight,
-          // so the switchback lands precisely on the next floor.
-          // The steps are dressed to READ as steps even in the dark:
-          // a pale riser band on every riser, a light-oak tread cap
-          // overhanging the block, and a brighter red runner down
-          // the middle — nothing like the floorboards' colour. Both
+          // the flights are real, walkable geometry: STEPS treads
+          // of RISE (~0.154m) make exactly half a floor (2.0m) per
+          // flight, so the switchback lands precisely on the next
+          // floor.
+          // The steps are dressed to READ as steps even in the dark,
+          // and never as more floor: every tread is carpeted in the
+          // deep red of the runner (a cloth material, not the
+          // floorboards' wood — the stringers used to take mat()'s
+          // wood texture and the whole flight read as a wooden
+          // slope), each riser is a near-black board in hard
+          // contrast under its tread, and a bright brass nosing
+          // strip caps the front edge of every tread, so the eye
+          // can count the steps one by one. Both
           // lanes get a handrail on the open side AND the wall side,
           // brass threshold strips mark each foot / head, a real
           // slab with a railed drop edge forms the mid landing, and
           // a lamp hangs over the landing as well as the foot.
-          var STEP_BODY=0x503a26, RISER=0xd8c49a, TREAD=0xc79a58, RAILC=0xd9b878, BALC=0x8a6136, BRASS=0xa8894f;
+          // Construction (all three stairwells, every floor): each
+          // flight is BOARD-built — a thick tread slab and a riser
+          // board per step, carried on two solid stringer boards
+          // whose sloped face closes the side of the flight, so a
+          // staircase reads as a staircase and never as a ladder
+          // of slats. Every rail is the same dark timber: chunky
+          // posts, one wide cap rail, and few, thick balusters —
+          // no mid rail, no thin lattice.
+          var STEP_BODY=0x2e2015, RISER=0x20140c, RAILC=0x4a3421, RAILTOP=0x6b4c2e, BALC=0x4a3421, BRASS=0xa8894f, NOSING=0xc9a45c;
+          var TREADMAT=texMat(0x843844,'carpet',1,1);
           if(f<FLOORS-1){
-            for(var st=0;st<10;st++){
-              var scx=sx+dirn*(st*0.34+0.17), sTop=fy+(st+1)*0.16;
-              box(0.34,(st+1)*0.16,1.5,STEP_BODY,scx,fy+(st+1)*0.08,0.85);
-              box(0.03,0.15,1.5,RISER,scx-dirn*0.175,sTop-0.075,0.85);
-              box(0.42,0.045,1.58,TREAD,scx-dirn*0.02,sTop+0.022,0.85);
-              boxM(0.35,0.012,0.92,texMat(0x7d3542,'carpet',1,1),scx,sTop+0.052,0.85);
+            for(var st=0;st<STEPS;st++){
+              var scx=sx+dirn*(st*RUN+RUN/2), sTop=fy+(st+1)*RISE;
+              boxM(0.44,0.09,1.58,TREADMAT,scx-dirn*0.02,sTop,0.85);
+              box(0.04,0.17,1.5,RISER,scx-dirn*0.225,sTop-0.04,0.85);
+              box(0.06,0.02,1.58,NOSING,scx-dirn*0.20,sTop+0.048,0.85);
             }
-            var rail=box(3.6,0.07,0.07,RAILC,sx+dirn*1.7,fy+1.78,1.62);
-            rail.rotation.z=dirn*0.44;
-            var wrail=box(3.2,0.055,0.055,RAILC,sx+dirn*1.55,fy+1.62,0.14);
-            wrail.rotation.z=dirn*0.44;
-            for(var ba=0;ba<6;ba++){
-              var bao=0.28+ba*0.6, bat=fy+(bao/3.4)*1.6;
-              box(0.045,0.98,0.045,BALC,sx+dirn*bao,bat+0.49,1.62);
+            [0.13,1.57].forEach(function(sz){
+              var strg=box(5.2,0.3,0.05,STEP_BODY,sx+dirn*(RUNLEN/2),fy+FLOOR_H/4-0.12,sz);
+              strg.rotation.z=dirn*0.425;
+            });
+            var rail=box(5.1,0.08,0.15,RAILTOP,sx+dirn*(RUNLEN/2),fy+FLOOR_H/4+1.02,1.62);
+            rail.rotation.z=dirn*0.425;
+            var wrail=box(4.7,0.07,0.1,RAILC,sx+dirn*(RUNLEN/2-0.15),fy+FLOOR_H/4+0.86,0.13);
+            wrail.rotation.z=dirn*0.425;
+            for(var ba=0;ba<5;ba++){
+              var bao=0.55+ba*((RUNLEN-1.1)/4), bat=fy+0.045+(bao/RUNLEN)*(FLOOR_H/2);
+              box(0.06,0.9,0.06,BALC,sx+dirn*bao,bat+0.45,1.62);
             }
-            box(0.1,1.06,0.1,0x6d4c2e,sx-dirn*0.02,fy+0.53,1.62);
-            box(0.15,0.06,0.15,RAILC,sx-dirn*0.02,fy+1.09,1.62);
+            box(0.12,1.04,0.12,RAILC,sx-dirn*0.02,fy+0.52,1.62);
+            box(0.18,0.06,0.18,RAILTOP,sx-dirn*0.02,fy+1.07,1.62);
             // brass threshold strip on the floor at the foot: this
             // is where the climb starts
             box(0.34,0.025,1.8,BRASS,sx-dirn*0.3,fy+0.013,0.85);
+            // the matching runner mat at the foot of the climb:
+            // the entrance apron is carpeted across the lane's
+            // whole width, so the place a flight starts is a
+            // different material from the floorboards around it
+            boxM(1.3,0.024,1.56,texMat(0x7d3542,'carpet',1,1),sx-dirn*0.75,fy+0.012,0.85);
             // the mid landing: a slab joining the two flights at
             // the turn, with support posts and a railed drop edge
             // on its far side — the edge you stop against is a
             // visible railing, not thin air
-            box(0.85,0.16,2.95,STEP_BODY,sx+dirn*3.78,fy+FLOOR_H/2-0.08,1.7);
-            box(0.9,0.045,3.0,TREAD,sx+dirn*3.78,fy+FLOOR_H/2+0.022,1.7);
-            boxM(0.92,0.012,0.92,texMat(0x7d3542,'carpet',1,1),sx+dirn*3.78,fy+FLOOR_H/2+0.052,1.7);
-            box(0.06,0.92,0.06,BALC,sx+dirn*4.16,fy+FLOOR_H/2+0.46,1.85);
-            box(0.06,0.92,0.06,BALC,sx+dirn*4.16,fy+FLOOR_H/2+0.46,3.05);
-            box(0.06,0.06,1.5,RAILC,sx+dirn*4.16,fy+FLOOR_H/2+0.92,2.45);
-            box(0.1,1.0,0.1,0x6d4c2e,sx+dirn*3.5,fy+FLOOR_H/2+0.5,1.62);
-            box(0.15,0.06,0.15,RAILC,sx+dirn*3.5,fy+FLOOR_H/2+1.03,1.62);
+            box(0.85,0.16,2.95,STEP_BODY,sx+dirn*(RUNLEN+0.38),fy+FLOOR_H/2-0.08,1.7);
+            boxM(0.9,0.045,3.0,TREADMAT,sx+dirn*(RUNLEN+0.38),fy+FLOOR_H/2+0.022,1.7);
+            boxM(0.92,0.012,0.92,texMat(0x7d3542,'carpet',1,1),sx+dirn*(RUNLEN+0.38),fy+FLOOR_H/2+0.052,1.7);
+            box(0.1,0.92,0.1,BALC,sx+dirn*(RUNLEN+0.76),fy+FLOOR_H/2+0.46,1.85);
+            box(0.1,0.92,0.1,BALC,sx+dirn*(RUNLEN+0.76),fy+FLOOR_H/2+0.46,3.05);
+            box(0.16,0.05,0.16,RAILTOP,sx+dirn*(RUNLEN+0.76),fy+FLOOR_H/2+0.95,1.85);
+            box(0.16,0.05,0.16,RAILTOP,sx+dirn*(RUNLEN+0.76),fy+FLOOR_H/2+0.95,3.05);
+            box(0.06,0.84,0.06,BALC,sx+dirn*(RUNLEN+0.76),fy+FLOOR_H/2+0.42,2.13);
+            box(0.06,0.84,0.06,BALC,sx+dirn*(RUNLEN+0.76),fy+FLOOR_H/2+0.42,2.45);
+            box(0.06,0.84,0.06,BALC,sx+dirn*(RUNLEN+0.76),fy+FLOOR_H/2+0.42,2.77);
+            box(0.17,0.07,1.55,RAILTOP,sx+dirn*(RUNLEN+0.76),fy+FLOOR_H/2+0.9,2.45);
+            box(0.12,1.0,0.12,RAILC,sx+dirn*(RUNLEN+0.08),fy+FLOOR_H/2+0.5,1.62);
+            box(0.18,0.06,0.18,RAILTOP,sx+dirn*(RUNLEN+0.08),fy+FLOOR_H/2+1.03,1.62);
             // a lamp over the landing, with its pool on the slab
             var landBall=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6), new THREE.MeshBasicMaterial({color:0xffd98a}));
-            landBall.position.set(sx+dirn*3.78,fy+2.75,1.7); floorGroups[f].add(landBall);
-            box(0.05,0.3,0.05,0x54401f,sx+dirn*3.78,fy+2.55,1.7);
+            landBall.position.set(sx+dirn*(RUNLEN+0.38),fy+FLOOR_H-0.62,1.7); floorGroups[f].add(landBall);
+            box(0.05,0.3,0.05,0x54401f,sx+dirn*(RUNLEN+0.38),fy+FLOOR_H-0.42,1.7);
             var poolL=new THREE.Mesh(poolGeo,poolMat);
-            poolL.rotation.x=-Math.PI/2; poolL.position.set(sx+dirn*3.78,fy+FLOOR_H/2+0.06,1.7); poolL.scale.set(0.6,0.6,1); poolL.renderOrder=2;
+            poolL.rotation.x=-Math.PI/2; poolL.position.set(sx+dirn*(RUNLEN+0.38),fy+FLOOR_H/2+0.06,1.7); poolL.scale.set(0.6,0.6,1); poolL.renderOrder=2;
             floorGroups[f].add(poolL);
           }
           if(f>0){
-            for(var dst=0;dst<10;dst++){
-              var dTop=fy-dst*0.16, dBot=fy-1.6, dcx=sx+dirn*(dst*0.34+0.17);
-              box(0.34,dTop-dBot,1.5,STEP_BODY,dcx,(dTop+dBot)/2,2.5);
-              box(0.03,0.15,1.5,RISER,dcx+dirn*0.175,dTop-0.075,2.5);
-              box(0.42,0.045,1.58,TREAD,dcx+dirn*0.02,dTop+0.022,2.5);
-              boxM(0.35,0.012,0.92,texMat(0x7d3542,'carpet',1,1),dcx,dTop+0.052,2.5);
+            for(var dst=0;dst<STEPS;dst++){
+              var dTop=fy-dst*RISE, dcx=sx+dirn*(dst*RUN+RUN/2);
+              boxM(0.44,0.09,1.58,TREADMAT,dcx+dirn*0.02,dTop,2.5);
+              box(0.04,0.17,1.5,RISER,dcx+dirn*0.225,dTop-0.04,2.5);
+              box(0.06,0.02,1.58,NOSING,dcx+dirn*0.20,dTop+0.048,2.5);
             }
-            var drail=box(3.6,0.07,0.07,RAILC,sx+dirn*1.7,fy+0.2,3.28);
-            drail.rotation.z=-dirn*0.44;
-            var irail=box(3.2,0.055,0.055,RAILC,sx+dirn*1.55,fy+0.12,1.72);
-            irail.rotation.z=-dirn*0.44;
-            for(var bd2=0;bd2<6;bd2++){
-              var bdo=0.28+bd2*0.6, bdt=fy-(bdo/3.4)*1.6;
-              box(0.045,0.98,0.045,BALC,sx+dirn*bdo,bdt+0.49,3.28);
+            [1.78,3.22].forEach(function(sz2){
+              var dstrg=box(5.2,0.3,0.05,STEP_BODY,sx+dirn*(RUNLEN/2),fy-FLOOR_H/4-0.12,sz2);
+              dstrg.rotation.z=-dirn*0.425;
+            });
+            var drail=box(5.1,0.08,0.15,RAILTOP,sx+dirn*(RUNLEN/2),fy-FLOOR_H/4+1.02,3.28);
+            drail.rotation.z=-dirn*0.425;
+            var irail=box(4.7,0.07,0.1,RAILC,sx+dirn*(RUNLEN/2-0.15),fy-FLOOR_H/4+0.86,1.72);
+            irail.rotation.z=-dirn*0.425;
+            for(var bd2=0;bd2<5;bd2++){
+              var bdo=0.55+bd2*((RUNLEN-1.1)/4), bdt=fy+0.045-(bdo/RUNLEN)*(FLOOR_H/2);
+              box(0.06,0.9,0.06,BALC,sx+dirn*bdo,bdt+0.45,3.28);
             }
+            box(0.12,1.04,0.12,RAILC,sx-dirn*0.1,fy+0.52,3.28);
+            box(0.18,0.06,0.18,RAILTOP,sx-dirn*0.1,fy+1.07,3.28);
             // a real wooden fence along every non-entrance edge of
-            // the stairwell opening, in the same timber as the
-            // flights' handrails (pale top rail, darker balusters,
-            // newel posts with caps): an edge she cannot cross now
-            // reads as a fence she can see, not an invisible wall.
+            // the stairwell opening, in the same dark timber as the
+            // flights: chunky 0.1m posts with caps, ONE wide cap
+            // rail, and thick balusters spaced ~0.33m apart with no
+            // mid rail — a handrail's silhouette, not a ladder's.
+            // An edge she cannot cross now reads as a fence she can
+            // see, not an invisible wall.
             // The old guard rail was only a top rail on three posts
             // and even crossed the entrance, so she clipped through
             // it stepping on. The entrance stretch at the head of
@@ -2145,41 +2245,46 @@
               var n=Math.max(2,Math.round(len/0.85)+1);
               for(var pi=0;pi<n;pi++){
                 var px=xa+(xb-xa)*(pi/(n-1));
-                box(0.075,0.98,0.075,0x6d4c2e,px,fy+0.49,z);
-                box(0.13,0.05,0.13,RAILC,px,fy+1.0,z);
+                box(0.1,0.92,0.1,RAILC,px,fy+0.46,z);
+                box(0.17,0.06,0.17,RAILTOP,px,fy+0.95,z);
               }
-              box(len,0.07,0.07,RAILC,cx,fy+0.95,z);
-              box(len,0.05,0.05,BALC,cx,fy+0.52,z);
-              var nb=Math.max(2,Math.floor(len/0.27));
-              for(var bi=1;bi<nb;bi++) box(0.04,0.9,0.04,BALC,xa+(xb-xa)*(bi/nb),fy+0.45,z);
+              box(len,0.07,0.17,RAILTOP,cx,fy+0.9,z);
+              var nb=Math.max(1,Math.round(len/0.34)-1);
+              for(var bi=1;bi<=nb;bi++) box(0.06,0.84,0.06,BALC,xa+(xb-xa)*(bi/(nb+1)),fy+0.42,z);
             }
             function fenceRunZ(z1,z2,lx){
               var x=sx+dirn*lx, len=z2-z1, cz=(z1+z2)/2;
               var n=Math.max(2,Math.round(len/0.85)+1);
               for(var pi=0;pi<n;pi++){
                 var pz=z1+(z2-z1)*(pi/(n-1));
-                box(0.075,0.98,0.075,0x6d4c2e,x,fy+0.49,pz);
-                box(0.13,0.05,0.13,RAILC,x,fy+1.0,pz);
+                box(0.1,0.92,0.1,RAILC,x,fy+0.46,pz);
+                box(0.17,0.06,0.17,RAILTOP,x,fy+0.95,pz);
               }
-              box(0.07,0.07,len,RAILC,x,fy+0.95,cz);
-              box(0.05,0.05,len,BALC,x,fy+0.52,cz);
-              var nb=Math.max(2,Math.floor(len/0.27));
-              for(var bi=1;bi<nb;bi++) box(0.04,0.9,0.04,BALC,x,fy+0.45,z1+(z2-z1)*(bi/nb));
+              box(0.17,0.07,len,RAILTOP,x,fy+0.9,cz);
+              var nb=Math.max(1,Math.round(len/0.34)-1);
+              for(var bi=1;bi<=nb;bi++) box(0.06,0.84,0.06,BALC,x,fy+0.42,z1+(z2-z1)*(bi/(nb+1)));
             }
-            fenceRunX(1.4,3.72,3.44);        // the room-side edge of the opening
-            fenceRunZ(1.7,3.38,3.72);        // the far end, above the landing
+            fenceRunX(1.4,RUNLEN-0.68,3.44);        // the room-side edge of the opening
+            fenceRunZ(1.7,3.38,RUNLEN-0.68);        // the far end, above the landing
             // on the top floor the lane-A side of the opening is
             // open floor too (no up-flight body fills it there),
             // so that edge is fenced as well; on lower floors the
             // ascending flight's own body is the visible barrier
-            if(f===FLOORS-1) fenceRunX(1.4,3.68,1.57);
+            if(f===FLOORS-1) fenceRunX(1.4,RUNLEN-0.72,1.57);
             // brass threshold strip at the head: this is where
             // the descent starts
             box(0.34,0.025,1.8,BRASS,sx-dirn*0.3,fy+0.013,2.5);
+            // a red runner mat laid across the whole entrance
+            // apron (the full width of the stairwell band), in the
+            // flights' own carpet: the entrance area itself is a
+            // different material from the floorboards, and the way
+            // down announces itself before the first tread drops
+            // away through the opening
+            boxM(1.3,0.024,1.68,texMat(0x7d3542,'carpet',1,1),sx-dirn*0.75,fy+0.012,2.5);
           }
           var lampBall=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6), new THREE.MeshBasicMaterial({color:0xffd98a}));
-          lampBall.position.set(sx,fy+2.75,0.25); floorGroups[f].add(lampBall);
-          box(0.05,0.3,0.05,0x54401f,sx,fy+2.55,0.22);
+          lampBall.position.set(sx,fy+FLOOR_H-0.62,0.25); floorGroups[f].add(lampBall);
+          box(0.05,0.3,0.05,0x54401f,sx,fy+FLOOR_H-0.42,0.22);
           // the lamp's warm pool on the floorboards beneath it
           var pool=new THREE.Mesh(poolGeo,poolMat);
           pool.rotation.x=-Math.PI/2; pool.position.set(sx,fy+0.016,0.95); pool.renderOrder=2;
@@ -2397,6 +2502,38 @@
       if(G.elapsed-G.killerKnownT<8) return false;
       return true;
     }
+    /* Leaving a hiding spot must never strand her. She slips out
+       INTO the furniture's own position — inside its collider —
+       and the plain "clear the flag" exit left her there: the
+       collider shove plus a ground test that refuses any step
+       over 0.62m could pin her for good (the reported bed that
+       stood on a flight: out of the bed, unable to move). So an
+       exit first looks for honest flat floor of her own storey
+       nearby — the room side of the furniture first — clear of
+       every collider, and only falls back to staying put when
+       nothing qualifies. */
+    function hideExitPos(p){
+      var fy=floorY(p.f), cols=colliders[p.f]||[];
+      var offs=[[0,0.95],[0.75,0.95],[-0.75,0.95],[0,1.6],[0.75,0.45],[-0.75,0.45],[1.4,0.95],[-1.4,0.95],[0,-0.95],[0.75,-0.95],[-0.75,-0.95]];
+      for(var i=0;i<offs.length;i++){
+        var cx=p.x+offs[i][0], cz=p.z+offs[i][1];
+        if(cx<0.4||cx>W3-0.4||cz<0.4||cz>ROOM_D-0.4) continue;
+        var gy=groundHeightAt(cx,cz,fy);
+        if(gy===null||Math.abs(gy-fy)>0.05) continue;
+        var inside=false;
+        for(var j=0;j<cols.length;j++){ var c=cols[j];
+          if(cx>c.x1-0.36&&cx<c.x2+0.36&&cz>c.z1-0.36&&cz<c.z2+0.36){ inside=true; break; } }
+        if(inside) continue;
+        return {x:cx,z:cz};
+      }
+      return null;
+    }
+    function exitHide(){
+      var p=G.player;
+      var pos=hideExitPos(p);
+      if(pos){ p.x=pos.x; p.z=pos.z; p.gy=floorY(p.f); p.y=p.gy; }
+      p.hidden=null; p.hideSeen=false; G.discover=0;
+    }
     function doInteract(){
       if(!G||G.mode!=='play') return;
       initAudio();
@@ -2404,7 +2541,7 @@
       if(p.entering) return;
       if(p.hidden){
         if(G.invest) return;   // he is working at the spot: only the 3-tap slip-out works now
-        p.hidden=null; p.hideSeen=false; G.discover=0;
+        exitHide();
         banner('',0); elBanner.style.opacity=0;
         return;
       }
@@ -2581,15 +2718,15 @@
       var p=G.player;
       var best=null,bs=-1;
       ROOM_DEFS.forEach(function(rd){
-        var cx=rd.c*ROOM_W+4.5, df=Math.abs(rd.f-p.f);
+        var cx=rd.c*ROOM_W+ROOM_W/2, df=Math.abs(rd.f-p.f);
         var score=df*1000-Math.abs(cx-p.x)*0.01-(rd.f===p.f?5000:0);
         if(df===0) score-=10000;
         score+=rr(0,50);
         if(score>bs){bs=score;best={x:cx,f:rd.f};}
       });
       var k=G.killer;
-      k.active=true; k.x=best.x; k.z=3.5; k.f=best.f; k.stair=null; k.state='patrol'; k.stateT=0; k.appearT=G.elapsed;
-      k.targetX=best.x; k.targetZ=3.5; k.targetF=best.f; k.pauseT=1.2;
+      k.active=true; k.x=best.x; k.z=ROOM_D/2; k.f=best.f; k.stair=null; k.state='patrol'; k.stateT=0; k.appearT=G.elapsed;
+      k.targetX=best.x; k.targetZ=ROOM_D/2; k.targetF=best.f; k.pauseT=1.2;
       if(killerGroup) killerGroup.visible=true;
       G.spawnDone=true;
       banner('どこかで、ハサミの音がした…',3);
@@ -2609,7 +2746,7 @@
       ROOM_DEFS[roomIdx(spot.f,spot.c)].props.forEach(function(pr){ xs.push(propPos(ROOM_DEFS[roomIdx(spot.f,spot.c)],pr).x); });
       var bx=xs[0], bd=-1;
       xs.forEach(function(x){ var d=Math.abs(x-p.x); if(d>bd){bd=d;bx=x;} });
-      return {x:bx, z:3.5, f:spot.f};
+      return {x:bx, z:ROOM_D/2, f:spot.f};
     }
     function placeKillerNearPlayer(inRoom){
       if(!killerReady()) return null;   // no appearance before the real model is in
@@ -2664,7 +2801,11 @@
     function killerSpeedMul(){
       if(!G) return 1;
       var gotN=0; for(var key in G.got) if(G.got[key]) gotN++;
-      var m=1;
+      // base 1.08: the enlarged mansion (rooms +30% in plan)
+      // lengthened his patrol and crossing legs by roughly a
+      // third; a small global lift keeps the pressure where it
+      // was. The escalation bonuses below are unchanged.
+      var m=1.08;
       if(gotN>=2) m+=0.07;
       if(gotN>=4) m+=0.07;
       if(G.elapsed>170) m+=0.06;
@@ -2835,13 +2976,13 @@
       var rd;
       if(k.leaveT>0){
         var cands=ROOM_DEFS.filter(function(r){
-          return r.f!==G.player.f || Math.abs((r.c*ROOM_W+4.5)-G.player.x)>13;
+          return r.f!==G.player.f || Math.abs((r.c*ROOM_W+ROOM_W/2)-G.player.x)>16;
         });
         rd=pick(cands.length?cands:ROOM_DEFS);
       }else{
         rd=pick(ROOM_DEFS);
       }
-      k.targetF=rd.f; k.targetX=rd.c*ROOM_W+rr(1.2,7.8); k.targetZ=rr(1.2,5.8);
+      k.targetF=rd.f; k.targetX=rd.c*ROOM_W+rr(1.5,ROOM_W-1.5); k.targetZ=rr(1.5,ROOM_D-1.5);
       k.pauseT=0;
     }
     /* ---------- the investigation: his hand on your hiding spot ----------
@@ -2875,6 +3016,14 @@
       // just a breath of grace so the grab check cannot fire mid-exit
       var dx=p.x-k.x, dz=p.z-k.z, d=Math.hypot(dx,dz)||1;
       p.x+=dx/d*1.25; p.z+=dz/d*1.25; collide(p,0.34,p.f);
+      // if the slip-out landed her somewhere the ground test would
+      // refuse (inside another collider, over a slope), fall back
+      // to the same safe-exit search a normal exit uses
+      var gyE=groundHeightAt(p.x,p.z,floorY(p.f));
+      if(gyE===null||Math.abs(gyE-floorY(p.f))>0.05){
+        var hp=hideExitPos(p); if(hp){ p.x=hp.x; p.z=hp.z; }
+      }
+      p.gy=floorY(p.f); p.y=p.gy;
       p.safeT=Math.max(p.safeT||0,0.9);
       k.pauseT=Math.max(k.pauseT,0.45);
       playRustle(); playStep(0.16,false);
@@ -3019,12 +3168,12 @@
       var rd0=ROOM_DEFS[roomIdx(cf,roomOfX(cx))];
       rd0.props.forEach(function(pr){ if(pr.hide){ var pp=propPos(rd0,pr); k.wanderPts.push({x:pp.x,z:pp.z+0.8,f:cf}); } });
       for(var i=0;i<2;i++){
-        k.wanderPts.push({x:Math.max(0.6,Math.min(W3-0.6,cx+rr(-6,6))), z:Math.max(0.8,Math.min(6.2,cz+rr(-2.4,2.4))), f:cf});
+        k.wanderPts.push({x:Math.max(0.6,Math.min(W3-0.6,cx+rr(-7.5,7.5))), z:Math.max(0.8,Math.min(ROOM_D-0.8,cz+rr(-3,3))), f:cf});
       }
       var otherFloors=[];
       if(cf>0) otherFloors.push(cf-1);
       if(cf<FLOORS-1) otherFloors.push(cf+1);
-      if(otherFloors.length) k.wanderPts.push({x:cx,z:3.5,f:pick(otherFloors)});
+      if(otherFloors.length) k.wanderPts.push({x:cx,z:ROOM_D/2,f:pick(otherFloors)});
       k.pauseT=0.25;
     }
 
@@ -3047,9 +3196,9 @@
       var y0=floorY(b);
       return [
         {x:sx+d*0.10, z:0.85, y:y0+0.04},
-        {x:sx+d*3.40, z:0.85, y:y0+FLOOR_H/2},
-        {x:sx+d*3.55, z:1.68, y:y0+FLOOR_H/2},
-        {x:sx+d*3.35, z:2.50, y:y0+FLOOR_H/2},
+        {x:sx+d*RUNLEN, z:0.85, y:y0+FLOOR_H/2},
+        {x:sx+d*(RUNLEN+0.15), z:1.68, y:y0+FLOOR_H/2},
+        {x:sx+d*(RUNLEN-0.07), z:2.50, y:y0+FLOOR_H/2},
         {x:sx+d*0.30, z:2.50, y:y0+FLOOR_H},
         {x:sx-d*0.55, z:2.50, y:y0+FLOOR_H}
       ];
@@ -3091,7 +3240,13 @@
       var pa=st.pts[st.i], pb=st.pts[st.i+1];
       var L=Math.hypot(pb.x-pa.x,pb.z-pa.z)||1, tt=st.off/L;
       ch.x=pa.x+(pb.x-pa.x)*tt; ch.z=pa.z+(pb.z-pa.z)*tt;
-      ch.stairY=pa.y+(pb.y-pa.y)*tt;
+      // on a flight his feet ride the tread tops, not the path's
+      // smooth y line (which sawtoothed up to a full step below
+      // each tread, exactly like the heroine's old ground ramp);
+      // off the flights — the entry walk-in, the landing crossing,
+      // the step-off — the path's own y takes over
+      var surfY=flightSurfaceY(ch.x,ch.z,Math.min(st.fromF,st.toF));
+      ch.stairY=(surfY!==null)?surfY:(pa.y+(pb.y-pa.y)*tt);
       st.headX=(pb.x-pa.x)/L; st.headZ=(pb.z-pa.z)/L;
       if(!st.aborting&&!st.flipped&&((st.dir>0&&ch.stairY>=st.midY)||(st.dir<0&&ch.stairY<=st.midY))){
         st.flipped=true; ch.f=st.toF;
@@ -3115,12 +3270,13 @@
        The heroine no longer rides a fixed traversal when she steps
        on a flight (that path still exists above, but now only the
        killer — and the debug hook — use it). Instead her ground
-       height is a continuous function of where she stands: each
-       lane of each switchback is a ramp (lane A climbs the lower
-       half of a floor over its 3.4m run, lane B the upper half,
-       back the other way), the far end of the run is the mid
-       landing where both ramps meet, and everywhere else the
-       ground is the flat floor of the nearest storey. Movement
+       height is a function of where she stands: each lane of each
+       switchback is the staircase it is drawn as — the tread tops
+       of its thirteen steps (lane A climbs the lower half of a
+       floor over its 4.42m run, lane B the upper half, back the
+       other way) — the far end of the run is the mid landing where both
+       flights meet, and everywhere else the ground is the flat
+       floor of the nearest storey. Movement
        accepts a step only when the ground there is within a
        stair-step of her current height, so she can stop, turn and
        walk back down at any point, never slides without input, and
@@ -3135,19 +3291,59 @@
       if(z<-0.1||z>3.7) return false;
       for(var si=0;si<STAIR_XS.length;si++){
         var lx=(x-STAIR_XS[si])*stairDirn(si);
-        if(lx>=-0.7&&lx<=4.2) return true;
+        if(lx>=-0.7&&lx<=RUNLEN+0.8) return true;
       }
       return false;
     }
     function inStairHole(x,z,f){
       // floor f has no slab over a stairwell: the middle band
-      // (z 1.6..3.4) above each flight run is open
-      if(f===0||z<1.6||z>3.4) return false;
+      // (z 1.66..3.34) above each flight run is open. The test
+      // matches the built opening exactly — it used to reach past
+      // it (z 1.6..3.4, lx -0.3..3.7), which struck the flat slab
+      // strips beside the opening and at its head out of the
+      // candidate list, so the ground there fell through to the
+      // flight ramps below and she sank into solid floorboards
+      // just by walking along the rim.
+      if(f===0||z<1.66||z>3.34) return false;
       for(var si=0;si<STAIR_XS.length;si++){
         var lx=(x-STAIR_XS[si])*stairDirn(si);
-        if(lx>=-0.3&&lx<=3.7) return true;
+        if(lx>=-0.25&&lx<=RUNLEN+0.23) return true;
       }
       return false;
+    }
+    /* the walking surface of one switchback (base floor b, climbing
+       to b+1) at (x,z): the TREAD TOPS of the drawn steps — each
+       tread slab is 0.09 thick with its top 0.045 above the step
+       line — or the landing slab's top, or null off the flights.
+       Both the free-walk ground test and the killer's fixed
+       traversal read their height from here, so feet sit ON the
+       steps they appear to stand on. (The ground used to be a
+       smooth ramp through the steps: up to a full step-height
+       below each tread top, worst at the start of every tread —
+       she sank deeper and deeper into each step as she crossed
+       it, then popped back up at the next.) */
+    function flightSurfaceY(x,z,b){
+      for(var si=0;si<STAIR_XS.length;si++){
+        var sx=STAIR_XS[si], d=stairDirn(si), lx=(x-sx)*d;
+        // the surface reaches 0.3m before the first tread: the
+        // entrance apron — the threshold plate at a descent's head,
+        // the last handspan of floor at a climb's foot — where the
+        // opening already rules the flat floor out, so the first
+        // tread's height has to carry her across the seam or she
+        // bumps on an invisible lip at the very start of the stairs
+        if(lx>=-0.3&&lx<=RUNLEN+0.08){
+          if(z>=0&&z<=1.66){
+            var st=Math.floor((lx+0.07)/RUN); if(st<0)st=0; if(st>STEPS-1)st=STEPS-1;
+            return floorY(b)+(st+1)*RISE+0.045;
+          }
+          if(z>=1.66&&z<=3.5){
+            var ds=Math.floor((lx+0.03)/RUN); if(ds<0)ds=0; if(ds>STEPS-1)ds=STEPS-1;
+            return floorY(b)+FLOOR_H-ds*RISE+0.045;
+          }
+        }
+        if(lx>=RUNLEN-0.45&&lx<=RUNLEN+0.78&&z>=0&&z<=3.5) return floorY(b)+FLOOR_H/2+0.045;
+      }
+      return null;
     }
     function overOwnFlight(x,z,f){
       // the space above floor f's own ascending flight (lane A) is
@@ -3156,7 +3352,7 @@
       if(f>=FLOORS-1||z<0||z>1.66) return false;
       for(var si=0;si<STAIR_XS.length;si++){
         var lx=(x-STAIR_XS[si])*stairDirn(si);
-        if(lx>=-0.05&&lx<=3.95) return true;
+        if(lx>=-0.05&&lx<=RUNLEN+0.53) return true;
       }
       return false;
     }
@@ -3167,38 +3363,27 @@
         if(inStairHole(x,z,f)||overOwnFlight(x,z,f)) continue;
         cand(floorY(f));
       }
-      for(var si=0;si<STAIR_XS.length;si++){
-        var sx=STAIR_XS[si], d=stairDirn(si), lx=(x-sx)*d;
-        if(lx<-0.55||lx>3.95) continue;
-        var t=Math.max(0,Math.min(1,lx/3.4));
-        // the lanes split exactly at the slab edge (z=1.66): the
-        // ground at a step's TARGET is decided by that side's lane
-        // alone, so crossing between the flights mid-run — where
-        // they sit a full half-floor apart — is refused like the
-        // divider it is, while the ends (foot / landing), where
-        // the two surfaces meet, cross freely
-        if(z>=0&&z<=1.66){ for(var b=0;b<FLOORS-1;b++) cand(floorY(b)+t*(FLOOR_H/2)); }
-        if(z>=1.66&&z<=3.5){ for(var b2=0;b2<FLOORS-1;b2++) cand(floorY(b2)+FLOOR_H-t*(FLOOR_H/2)); }
-      }
-      // the mid landing is a real plateau, not just the point
-      // where the two ramps happen to meet: across the last metre
-      // of the run the ground sits at half-floor height in both
-      // lanes, so turning at the switchback has room to spare
-      // instead of demanding a step sideways within 0.62m of
-      // height agreement in a 0.66m window
-      for(var si3=0;si3<STAIR_XS.length;si3++){
-        var lx3=(x-STAIR_XS[si3])*stairDirn(si3);
-        if(lx3>=2.95&&lx3<=4.15&&z>=0&&z<=3.5){
-          for(var b3=0;b3<FLOORS-1;b3++) cand(floorY(b3)+FLOOR_H/2);
-        }
+      // the flights themselves: the tread tops of each switchback
+      // (see flightSurfaceY). The lanes still split at the slab
+      // edge (z=1.66) — flightSurfaceY decides by the target's own
+      // side — so crossing between the flights mid-run, where they
+      // sit a full half-floor apart, is refused like the divider
+      // it is, while the ends (foot / landing), where the surfaces
+      // meet, cross freely. The landing is a real plateau across
+      // the last metre of the run, not just the point where the
+      // two flights happen to meet, so turning at the switchback
+      // has room to spare.
+      for(var b=0;b<FLOORS-1;b++){
+        var sy=flightSurfaceY(x,z,b);
+        if(sy!==null) cand(sy);
       }
       return best;
     }
     function onStairTerrain(x,z,y){
       for(var si=0;si<STAIR_XS.length;si++){
         var sx=STAIR_XS[si], d=stairDirn(si), lx=(x-sx)*d;
-        if(lx<-0.6||lx>4.0||z<0||z>3.55) continue;
-        var t=Math.max(0,Math.min(1,lx/3.4));
+        if(lx<-0.6||lx>RUNLEN+0.6||z<0||z>3.55) continue;
+        var t=Math.max(0,Math.min(1,lx/RUNLEN));
         for(var b=0;b<FLOORS-1;b++){
           if(z<=1.78&&Math.abs(y-(floorY(b)+t*(FLOOR_H/2)))<0.8) return true;
           if(z>=1.55&&Math.abs(y-(floorY(b)+FLOOR_H-t*(FLOOR_H/2)))<0.8) return true;
@@ -3292,7 +3477,7 @@
       }
       if(p.hidden){
         p.moving=false; p.dashing=false;
-        if(!G.invest&&(keys.left||keys.right||keys.up||keys.down||stickMag>0.5)){ p.hidden=null; p.hideSeen=false; G.discover=0; }
+        if(!G.invest&&(keys.left||keys.right||keys.up||keys.down||stickMag>0.5)){ exitHide(); }
         return;
       }
       if(p.searchT>0){
@@ -3385,6 +3570,13 @@
        the camera is pulled in to just in front of that wall, so she
        and the way ahead stay in frame. First person never calls this. */
     var camBoxCache={};
+    /* while she is on a flight in third person, the slab boxes stop
+       blocking the chase camera: the well's own slab is exactly
+       what the stair fade turns translucent, so letting the camera
+       pass through it beats the old behaviour — the collision
+       snapping the camera into an extreme close-up against her
+       back whenever the low ceiling over a flight got in the way */
+    var camGhostSlab=false;
     function camWallBoxes(f){
       if(camBoxCache[f]) return camBoxCache[f];
       var fy=floorY(f), boxes=[];
@@ -3405,12 +3597,12 @@
       [f,f+1].forEach(function(L){
         if(L<1||L>FLOORS-1) return;
         var sy=floorY(L);
-        boxes.push({x1:-0.1,y1:sy-0.16,z1:-0.1,x2:W3+0.1,y2:sy+0.02,z2:1.66});
-        boxes.push({x1:-0.1,y1:sy-0.16,z1:3.34,x2:W3+0.1,y2:sy+0.02,z2:ROOM_D+0.1});
-        var holes=STAIR_XS.map(function(sx2,si2){ var d2=stairDirn(si2); return [Math.min(sx2,sx2+d2*3.4)-0.25, Math.max(sx2,sx2+d2*3.4)+0.25]; }).sort(function(a,b){return a[0]-b[0];});
+        boxes.push({x1:-0.1,y1:sy-0.16,z1:-0.1,x2:W3+0.1,y2:sy+0.02,z2:1.66,slab:1});
+        boxes.push({x1:-0.1,y1:sy-0.16,z1:3.34,x2:W3+0.1,y2:sy+0.02,z2:ROOM_D+0.1,slab:1});
+        var holes=STAIR_XS.map(function(sx2,si2){ var d2=stairDirn(si2); return [Math.min(sx2,sx2+d2*RUNLEN)-0.25, Math.max(sx2,sx2+d2*RUNLEN)+0.25]; }).sort(function(a,b){return a[0]-b[0];});
         var cur=0;
-        holes.forEach(function(h){ if(h[0]>cur) boxes.push({x1:cur,y1:sy-0.16,z1:1.66,x2:h[0],y2:sy+0.02,z2:3.34}); cur=Math.max(cur,h[1]); });
-        if(cur<W3) boxes.push({x1:cur,y1:sy-0.16,z1:1.66,x2:W3,y2:sy+0.02,z2:3.34});
+        holes.forEach(function(h){ if(h[0]>cur) boxes.push({x1:cur,y1:sy-0.16,z1:1.66,x2:h[0],y2:sy+0.02,z2:3.34,slab:1}); cur=Math.max(cur,h[1]); });
+        if(cur<W3) boxes.push({x1:cur,y1:sy-0.16,z1:1.66,x2:W3,y2:sy+0.02,z2:3.34,slab:1});
       });
       camBoxCache[f]=boxes;
       return boxes;
@@ -3440,6 +3632,7 @@
       }
       var best=1;
       for(var i=0;i<boxes.length;i++){
+        if(camGhostSlab&&boxes[i].slab) continue;
         var t=segBoxT(ax,ay,az,dx,dy,dz,boxes[i]);
         if(t!==null&&t<best) best=t;
       }
@@ -3450,11 +3643,68 @@
       return {x:ax+dx*s, y:ay+dy*s, z:az+dz*s};
     }
 
+    /* ---------- stairwell slab fade (third person only) ----------
+       While she is on a flight, the chase camera rides inside the
+       well with her, but the upper floor's slab edge beside the
+       opening can still cross the sight line and hide her body
+       mid-descent. So while she is between floors in third person,
+       the slab chunks around THAT stairwell's opening on the floor
+       above her (her own floor band pieces and the ceiling band
+       pieces of the floor below, which together form the surface
+       she walked in on) ease to translucent; everything else —
+       the rest of the floor, every other stairwell, first person,
+       ordinary walking — stays fully opaque, and the pieces ease
+       back as soon as she steps off the flight. */
+    /* which switchback's treads is she standing on, if any? The
+       test is a surface match against flightSurfaceY, so it holds
+       steady for the whole flight — head tread and landing
+       included — instead of flickering at the floor levels the
+       way a pure height test did (the slab pulsing at the head
+       tread read as the stairs themselves shaking) */
+    function playerOnFlightB(p){
+      for(var b=0;b<FLOORS-1;b++){
+        var sy=flightSurfaceY(p.x,p.z,b);
+        if(sy!==null&&Math.abs(p.gy-sy)<0.06) return b;
+      }
+      return -1;
+    }
+    function updateSlabFade(dt){
+      if(!slabFade.length) return;
+      var p=G.player;
+      var active=(G.view==='third'&&G.mode==='play'&&!p.hidden);
+      var fUp=-1, lo=0, hi=0;
+      if(active){
+        var bF=playerOnFlightB(p);
+        if(p.stair){
+          fUp=Math.max(1,Math.min(FLOORS-1,Math.floor(p.gy/FLOOR_H)+1));
+        }else if(bF>=0){
+          fUp=bF+1;
+        }else active=false;
+        if(active){
+          var sx=nearestStairX(p.x), d=stairDirn(STAIR_XS.indexOf(sx));
+          lo=Math.min(sx,sx+d*RUNLEN)-0.85; hi=Math.max(sx,sx+d*RUNLEN)+0.85;
+        }
+      }
+      for(var L=0;L<FLOORS;L++){
+        var list=slabFade[L]; if(!list) continue;
+        for(var i=0;i<list.length;i++){
+          var e=list[i], target=(active&&L===fUp&&e.x2>lo&&e.x1<hi)?0.22:1;
+          if(Math.abs(e.op-target)>0.004){
+            e.op+=(target-e.op)*Math.min(1,dt*7);
+            if(Math.abs(e.op-target)<=0.004) e.op=target;
+            e.m.material.opacity=e.op;
+            e.m.material.transparent=e.op<0.999;
+            e.m.material.depthWrite=e.op>=0.999;
+          }
+        }
+      }
+    }
+
     /* ============================================================
        RENDERING — camera, killer model sync, markers, lights
        ============================================================ */
     var spotCur=0, lastKX=0, lastKZ=0;
-    var barrierMark=null, barrierFill=null, barrierEdge=null;
+    var barrierMark=null, barrierEdge=null;
     var camSm=null, lookSm=null, lastCamKey='', lastVisFloor=-1;
     var kSmPos=null, kSmFace=0, kSwing=0, pSwing=0;
     function render(t,dt){
@@ -3463,8 +3713,9 @@
       var p=G.player, k=G.killer;
       var cxp, cyp, czp, yaw, pitch, useLook=false, lookTX=0, lookTY=0, lookTZ=0;
       var third=(G.view==='third'&&G.mode==='play'&&!p.hidden);
+      camGhostSlab=false;
       if(G.mode==='title'){
-        cxp=4.5+Math.sin(t*0.07)*0.5; cyp=floorY(3)+EYE_H; czp=5.5;
+        cxp=5.9+Math.sin(t*0.07)*0.5; cyp=floorY(3)+EYE_H; czp=7.2;
         yaw=Math.sin(t*0.11)*0.5; pitch=-0.02;
       }else if(p.hidden){
         var isBed=p.hidden.t==='bed';
@@ -3510,6 +3761,9 @@
         // and lower it, so it stays inside the well with her
         // instead of dragging along the walls and the slab edge
         var onStair=Math.abs(p.gy-floorY(p.f))>0.25||nearStair(p.x,p.z);
+        // on a flight the camera ghosts through the (faded) slab
+        // instead of being crushed into a close-up by it
+        camGhostSlab=!!(p.stair||playerOnFlightB(p)>=0);
         var camDist=(3.0-1.0*doorBlend)*(onStair?0.66:1);
         var baseY=feetYOf(p);   // her feet: floor level, or mid-staircase while she climbs
         cxp=p.x-f3.x*camDist; czp=p.z-f3.z*camDist;
@@ -3531,7 +3785,12 @@
       // camera smoothing: position and view angles ease toward their
       // targets every frame; teleports (stairs, hiding, mode changes)
       // snap instead, and the struggle shake rides on top unsmoothed
-      var camKey=G.mode+'_'+(p.hidden?'h':'')+'_'+(useLook?'3':'1')+'_'+(p.stair?'s':p.f);
+      // the key's floor part must not flip mid-flight: her logical
+      // floor changes at the landing, and keying the snap on it
+      // teleported the camera halfway up the staircase (one of
+      // the ways the stairs seemed to jump). On a flight the key
+      // stays 's' from foot to step-off.
+      var camKey=G.mode+'_'+(p.hidden?'h':'')+'_'+(useLook?'3':'1')+'_'+((p.stair||playerOnFlightB(p)>=0)?'s':p.f);
       if(camKey!==lastCamKey||!camSm){
         lastCamKey=camKey;
         camSm={x:cxp,y:cyp,z:czp,yaw:yaw,pitch:pitch};
@@ -3734,19 +3993,18 @@
         var sc=0.35+0.06*pu;
         spr.scale.set(sc,sc,1);
       }
-      // the wall she is pressed against: a small, faint outline
-      // that flashes briefly on first contact — just enough to say
-      // "something solid is here" without reading as a sheet of
-      // glass floating in the room. At a stairwell opening it is
-      // not drawn at all: the wooden fence on that edge is the
-      // visible explanation, and a translucent pane on top of it
-      // was exactly what players reported as a fake glass wall.
+      // the wall she is pressed against: a thin outline ONLY —
+      // no filled face at all, anywhere. A translucent pane kept
+      // reading as a sheet of glass (or a stray grey triangle)
+      // floating in the room, above all near the stairwell
+      // openings, so the marker is now just the rectangle's edge
+      // lines flashing briefly on first contact. At a stairwell
+      // opening it is not drawn at all either: the wooden fence
+      // on that edge is the visible explanation.
       if(!barrierMark){
-        barrierFill=new THREE.Mesh(new THREE.PlaneGeometry(0.95,1.25),
-          new THREE.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
-        barrierEdge=new THREE.LineSegments(new THREE.EdgesGeometry(barrierFill.geometry),
+        barrierEdge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(0.95,1.25)),
           new THREE.LineBasicMaterial({color:0xffe9b0,transparent:true,opacity:0}));
-        barrierMark=new THREE.Group(); barrierMark.add(barrierFill); barrierMark.add(barrierEdge);
+        barrierMark=new THREE.Group(); barrierMark.add(barrierEdge);
         barrierMark.visible=false; scene.add(barrierMark);
       }
       if(G.mode==='play'&&(G.blockPaneT||0)>0&&G.blockDir&&!p.hidden&&!G.blockAtStair){
@@ -3754,7 +4012,6 @@
         barrierMark.visible=true;
         barrierMark.position.set(p.x+bd2.x*0.44, feetYOf(p)+0.72, p.z+bd2.z*0.44);
         barrierMark.rotation.y=Math.atan2(-bd2.x,-bd2.z);
-        barrierFill.material.opacity=0.06*bOp;
         barrierEdge.material.opacity=0.5*bOp;
       }else barrierMark.visible=false;
       // floor culling: only the player's floor and its neighbours draw
@@ -3764,6 +4021,7 @@
         for(var vf=0;vf<FLOORS;vf++) if(floorGroups[vf]) floorGroups[vf].visible=Math.abs(vf-pf)<=1;
         setShadowCasters(pf);
       }
+      updateSlabFade(dt);
       renderer.render(scene,camera);
     }
 
