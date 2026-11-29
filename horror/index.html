@@ -30,21 +30,29 @@
       @media (prefers-reduced-motion: reduce) { #grain { animation: none; } }
 
       /* ---------- HUD ---------- */
-      #hud { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; gap: 8px;
+      #hud { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; flex-wrap: nowrap; gap: 8px;
              padding: calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right) + var(--tab-safe, 0px)) 0 calc(10px + env(safe-area-inset-left));
              pointer-events: none; z-index: 5; }
-      #items { display: flex; gap: 6px; flex-wrap: wrap; max-width: 52%; }
-      .chip { font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 5px 9px; border-radius: 999px;
+      /* items live in their own single-line strip: compact chips that
+         never wrap and never widen the bar — if they overflow, the
+         strip scrolls sideways instead of pushing the buttons down */
+      #items { display: flex; gap: 5px; flex-wrap: nowrap; flex: 0 1 auto; min-width: 0; max-width: 44%;
+               overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+               pointer-events: auto; touch-action: pan-x; padding-bottom: 2px; }
+      #items::-webkit-scrollbar { display: none; }
+      .chip { font-size: 11px; font-weight: 700; letter-spacing: .02em; padding: 4px 7px; border-radius: 999px; flex: 0 0 auto;
               background: rgba(10,12,22,.72); border: 1px solid rgba(200,190,160,.28); color: #8f8b80; white-space: nowrap; }
       .chip.got { color: #ffd98a; border-color: rgba(255,217,138,.75); background: rgba(46,36,10,.78); }
       .chip.done { color: #9fe8b1; border-color: rgba(120,230,160,.6); }
-      #objective { flex: 1; text-align: center; font-size: 13px; font-weight: 700; color: #d9d2c2;
+      #objective { flex: 1 1 auto; min-width: 0; text-align: center; font-size: 13px; font-weight: 700; color: #d9d2c2;
                    text-shadow: 0 1px 4px #000, 0 0 12px rgba(0,0,0,.9); padding-top: 4px; line-height: 1.35; }
-      #topRight { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
-      #timer { font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 700; color: #cfc9ba;
+      /* the button row is one line, always: it may shrink, never wrap */
+      #topRight { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; flex: 0 0 auto; pointer-events: auto; }
+      #timer { font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 700; color: #cfc9ba; white-space: nowrap; flex: 0 0 auto;
                background: rgba(10,12,22,.72); border: 1px solid rgba(200,190,160,.25); border-radius: 8px; padding: 5px 8px; }
       .sysbtn { min-width: 44px; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(220,210,180,.35);
-                background: rgba(14,16,28,.82); color: #e8e4da; font-size: 12px; font-weight: 700; cursor: pointer; }
+                background: rgba(14,16,28,.82); color: #e8e4da; font-size: 12px; font-weight: 700; cursor: pointer;
+                white-space: nowrap; flex: 0 1 auto; }
       .sysbtn:active { background: rgba(60,50,30,.9); }
 
       /* ---------- pause menu ---------- */
@@ -185,9 +193,15 @@
         .panel p.story { line-height: 1.65; } .howto { line-height: 1.55; }
       }
       @media (max-width: 680px) {
-        #hud { flex-wrap: wrap; }
-        #items { max-width: 58%; }
-        #objective { order: 3; flex: 1 1 100%; text-align: center; font-size: 12px; padding-top: 2px; }
+        /* narrow screens: the HUD still stays on ONE line — the items
+           strip gives up width (and scrolls), the buttons shrink a
+           notch, and the objective text absorbs what is left */
+        #hud { gap: 6px; }
+        #items { max-width: 42%; }
+        #objective { font-size: 11px; padding-top: 3px; }
+        .chip { font-size: 10.5px; padding: 3px 6px; }
+        #timer { font-size: 12px; padding: 4px 6px; }
+        .sysbtn { min-width: 38px; min-height: 36px; padding: 5px 7px; font-size: 11px; }
         #stick { width: 106px; height: 106px; }
         #stickKnob { width: 48px; height: 48px; }
         .actions { gap: 7px; }
@@ -2114,11 +2128,51 @@
               var bdo=0.28+bd2*0.6, bdt=fy-(bdo/3.4)*1.6;
               box(0.045,0.98,0.045,BALC,sx+dirn*bdo,bdt+0.49,3.28);
             }
-            // guard rail along the open edge of the stairwell
-            box(0.06,0.95,0.06,BALC,sx-dirn*0.35,fy+0.48,3.42);
-            box(0.06,0.95,0.06,BALC,sx+dirn*1.7,fy+0.48,3.42);
-            box(0.06,0.95,0.06,BALC,sx+dirn*3.75,fy+0.48,3.42);
-            box(4.3,0.06,0.06,RAILC,sx+dirn*1.7,fy+0.95,3.42);
+            // a real wooden fence along every non-entrance edge of
+            // the stairwell opening, in the same timber as the
+            // flights' handrails (pale top rail, darker balusters,
+            // newel posts with caps): an edge she cannot cross now
+            // reads as a fence she can see, not an invisible wall.
+            // The old guard rail was only a top rail on three posts
+            // and even crossed the entrance, so she clipped through
+            // it stepping on. The entrance stretch at the head of
+            // the flight (lx < 1.4, where the treads are still
+            // within a step of this floor) stays open, and the
+            // fence lines sit exactly where the height cliff already
+            // stops her, so the collision she feels is the fence.
+            function fenceRunX(lx1,lx2,z){
+              var xa=sx+dirn*lx1, xb=sx+dirn*lx2, len=Math.abs(xb-xa), cx=(xa+xb)/2;
+              var n=Math.max(2,Math.round(len/0.85)+1);
+              for(var pi=0;pi<n;pi++){
+                var px=xa+(xb-xa)*(pi/(n-1));
+                box(0.075,0.98,0.075,0x6d4c2e,px,fy+0.49,z);
+                box(0.13,0.05,0.13,RAILC,px,fy+1.0,z);
+              }
+              box(len,0.07,0.07,RAILC,cx,fy+0.95,z);
+              box(len,0.05,0.05,BALC,cx,fy+0.52,z);
+              var nb=Math.max(2,Math.floor(len/0.27));
+              for(var bi=1;bi<nb;bi++) box(0.04,0.9,0.04,BALC,xa+(xb-xa)*(bi/nb),fy+0.45,z);
+            }
+            function fenceRunZ(z1,z2,lx){
+              var x=sx+dirn*lx, len=z2-z1, cz=(z1+z2)/2;
+              var n=Math.max(2,Math.round(len/0.85)+1);
+              for(var pi=0;pi<n;pi++){
+                var pz=z1+(z2-z1)*(pi/(n-1));
+                box(0.075,0.98,0.075,0x6d4c2e,x,fy+0.49,pz);
+                box(0.13,0.05,0.13,RAILC,x,fy+1.0,pz);
+              }
+              box(0.07,0.07,len,RAILC,x,fy+0.95,cz);
+              box(0.05,0.05,len,BALC,x,fy+0.52,cz);
+              var nb=Math.max(2,Math.floor(len/0.27));
+              for(var bi=1;bi<nb;bi++) box(0.04,0.9,0.04,BALC,x,fy+0.45,z1+(z2-z1)*(bi/nb));
+            }
+            fenceRunX(1.4,3.72,3.44);        // the room-side edge of the opening
+            fenceRunZ(1.7,3.38,3.72);        // the far end, above the landing
+            // on the top floor the lane-A side of the opening is
+            // open floor too (no up-flight body fills it there),
+            // so that edge is fenced as well; on lower floors the
+            // ascending flight's own body is the visible barrier
+            if(f===FLOORS-1) fenceRunX(1.4,3.68,1.57);
             // brass threshold strip at the head: this is where
             // the descent starts
             box(0.34,0.025,1.8,BRASS,sx-dirn*0.3,fy+0.013,2.5);
@@ -3073,6 +3127,18 @@
        cannot step off a flight sideways into the void. Her logical
        floor follows the height (flipping at the mid landing,
        exactly where the old traversal flipped it). */
+    /* is this spot in or beside a stairwell opening (either lane,
+       the entrance apron, or just past the far end)? Used to keep
+       the glass-pane blocked marker off the opening's edges: the
+       fences there do the talking now */
+    function atStairOpening(x,z){
+      if(z<-0.1||z>3.7) return false;
+      for(var si=0;si<STAIR_XS.length;si++){
+        var lx=(x-STAIR_XS[si])*stairDirn(si);
+        if(lx>=-0.7&&lx<=4.2) return true;
+      }
+      return false;
+    }
     function inStairHole(x,z,f){
       // floor f has no slab over a stairwell: the middle band
       // (z 1.6..3.4) above each flight run is open
@@ -3188,6 +3254,7 @@
       var p=G.player;
       p.stairCD=Math.max(0,p.stairCD-dt);
       G.blockedT=Math.max(0,(G.blockedT||0)-dt);
+      G.blockPaneT=Math.max(0,(G.blockPaneT||0)-dt);
       p.safeT=Math.max(0,(p.safeT||0)-dt);
       if(!G.ambushRoomDone&&roomIdx(p.f,roomOfX(p.x))===G.ambushRoom){
         G.ambushRoomDone=true; triggerAmbush();
@@ -3264,7 +3331,14 @@
         // the switchback the blocking face is often outside the
         // pulled-in camera's view, which is exactly why players
         // could not tell they were stuck on something.
-        if(Math.hypot(p.x-mbx,p.z-mbz)<speed*dt*0.25){ G.blockedT=0.55; G.blockDir={x:vx/vl, z:vz/vl}; }
+        if(Math.hypot(p.x-mbx,p.z-mbz)<speed*dt*0.25){
+          // the outline marker flashes only on first contact, not
+          // for the whole push, and never at a stairwell opening,
+          // where the fence is the visible explanation
+          if((G.blockedT||0)<=0) G.blockPaneT=0.45;
+          G.blockedT=0.55; G.blockDir={x:vx/vl, z:vz/vl};
+          G.blockAtStair=atStairOpening(p.x,p.z);
+        }
         p.walkPh+=dt*(p.dashing?11:8);
         pStepTimer-=dt;
         if(pStepTimer<=0){ playStep(p.dashing?0.14:0.07,false); pStepTimer=p.dashing?0.23:0.34; }
@@ -3660,28 +3734,28 @@
         var sc=0.35+0.06*pu;
         spr.scale.set(sc,sc,1);
       }
-      // the wall she is pressed against, drawn for as long as she
-      // pushes into it: a pale outline + translucent face floating
-      // exactly on the blocking surface. On the switchback the
-      // blocker is often a slab edge or a railing the pulled-in
-      // camera has already moved past, so without this the stop
-      // reads as "walking into nothing" — the surface she is
-      // actually touching is never allowed to be fully invisible.
+      // the wall she is pressed against: a small, faint outline
+      // that flashes briefly on first contact — just enough to say
+      // "something solid is here" without reading as a sheet of
+      // glass floating in the room. At a stairwell opening it is
+      // not drawn at all: the wooden fence on that edge is the
+      // visible explanation, and a translucent pane on top of it
+      // was exactly what players reported as a fake glass wall.
       if(!barrierMark){
-        barrierFill=new THREE.Mesh(new THREE.PlaneGeometry(1.35,1.75),
+        barrierFill=new THREE.Mesh(new THREE.PlaneGeometry(0.95,1.25),
           new THREE.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
         barrierEdge=new THREE.LineSegments(new THREE.EdgesGeometry(barrierFill.geometry),
           new THREE.LineBasicMaterial({color:0xffe9b0,transparent:true,opacity:0}));
         barrierMark=new THREE.Group(); barrierMark.add(barrierFill); barrierMark.add(barrierEdge);
         barrierMark.visible=false; scene.add(barrierMark);
       }
-      if(G.mode==='play'&&(G.blockedT||0)>0&&G.blockDir&&!p.hidden){
-        var bd2=G.blockDir, bOp=Math.min(1,G.blockedT/0.3);
+      if(G.mode==='play'&&(G.blockPaneT||0)>0&&G.blockDir&&!p.hidden&&!G.blockAtStair){
+        var bd2=G.blockDir, bOp=Math.min(1,G.blockPaneT/0.45);
         barrierMark.visible=true;
-        barrierMark.position.set(p.x+bd2.x*0.46, feetYOf(p)+0.88, p.z+bd2.z*0.46);
+        barrierMark.position.set(p.x+bd2.x*0.44, feetYOf(p)+0.72, p.z+bd2.z*0.44);
         barrierMark.rotation.y=Math.atan2(-bd2.x,-bd2.z);
-        barrierFill.material.opacity=0.15*bOp;
-        barrierEdge.material.opacity=0.8*bOp;
+        barrierFill.material.opacity=0.06*bOp;
+        barrierEdge.material.opacity=0.5*bOp;
       }else barrierMark.visible=false;
       // floor culling: only the player's floor and its neighbours draw
       var pf=(G.mode==='title')?3:p.f;
