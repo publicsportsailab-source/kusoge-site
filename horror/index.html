@@ -8,7 +8,8 @@
     <title>真夜中の洋館 ― ハサミ男からの脱出</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet" /></noscript>
     <style>
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent;
           -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -73,13 +74,13 @@
                 font-size: 13px; font-weight: 700; color: #ffd7d2; background: rgba(80,10,8,.88); border: 1px solid rgba(255,120,110,.65);
                 padding: 8px 16px; border-radius: 8px; text-align: center; max-width: 92vw; line-height: 1.5; }
       #killerError { top: 56px; }
-      #banner { position: absolute; top: 21%; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none;
-                font-family: "Shippori Mincho B1", serif; font-weight: 800; font-size: clamp(17px, 3.4vw, 26px);
+      #banner { position: absolute; top: auto; bottom: 238px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none;
+                font-family: "Shippori Mincho B1", serif; font-weight: 800; font-size: clamp(13px, 2.4vw, 18px);
                 color: #f3ead2; text-shadow: 0 2px 10px #000, 0 0 26px rgba(120,0,0,.65); opacity: 0; transition: opacity .35s;
                 text-align: center; width: 92%; line-height: 1.5; }
       #prompt { position: absolute; left: 50%; transform: translateX(-50%); bottom: 148px; z-index: 5; pointer-events: none;
-                font-size: 13px; font-weight: 700; color: #ffe9b0; background: rgba(8,8,16,.78); border: 1px solid rgba(255,220,150,.4);
-                padding: 6px 14px; border-radius: 999px; opacity: 0; transition: opacity .15s; white-space: normal; text-align: center; line-height: 1.45; max-width: 92vw; }
+                font-size: 12px; font-weight: 700; color: #ffe9b0; background: rgba(8,8,16,.78); border: 1px solid rgba(255,220,150,.4);
+                padding: 5px 12px; border-radius: 999px; opacity: 0; transition: opacity .15s; white-space: normal; text-align: center; line-height: 1.45; max-width: 92vw; }
       #roomTag { position: absolute; left: 50%; transform: translateX(-50%); bottom: 190px; z-index: 5; pointer-events: none;
                  font-size: 12px; font-weight: 700; letter-spacing: .34em; color: rgba(233,226,208,.78);
                  text-shadow: 0 1px 4px #000, 0 0 10px rgba(0,0,0,.9); white-space: nowrap; }
@@ -130,6 +131,8 @@
               touch-action: none; user-select: none; line-height: 1.15; }
       .abtn.on { background: rgba(120,90,30,.8); }
       #btnAct { width: 84px; height: 84px; font-size: 15px; background: rgba(52,40,14,.72); border-color: rgba(255,215,130,.55); }
+      #btnAct.ready { background: rgba(122,90,26,.92); border-color: #ffe9b0; color: #fff3cf;
+                      box-shadow: 0 0 16px rgba(255,215,130,.5), inset 0 0 12px rgba(255,220,150,.25); }
       #btnDash { width: 64px; height: 64px; font-size: 12px; }
       #btnLight { width: 56px; height: 56px; font-size: 11px; }
       #btnLight.lit { background: rgba(120,100,20,.85); color: #ffe98f; border-color: #ffe98f; }
@@ -178,7 +181,7 @@
                 background: rgba(60,8,8,.92); color: #ffd9d0; font-size: 11px; line-height: 1.5;
                 padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,140,120,.6); white-space: pre-wrap; }
       @media (max-height: 420px) {
-        #stamWrap { bottom: calc(2px + env(safe-area-inset-bottom)); } #prompt { bottom: 132px; } #roomTag { bottom: 172px; }
+        #stamWrap { bottom: calc(2px + env(safe-area-inset-bottom)); } #prompt { bottom: 132px; } #roomTag { bottom: 172px; } #banner { bottom: 216px; }
         .panel p.story { line-height: 1.65; } .howto { line-height: 1.55; }
       }
       @media (max-width: 680px) {
@@ -195,7 +198,7 @@
                     margin-left: calc(-44px - var(--tab-safe, 0px) / 2);
                     width: min(400px, calc(100% - 460px)); }
         #stamBar { height: 13px; }
-        #prompt { bottom: 134px; } #roomTag { bottom: 174px; }
+        #prompt { bottom: 134px; } #roomTag { bottom: 174px; } #banner { bottom: 218px; }
       }
     </style>
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -1900,10 +1903,15 @@
             segX=Math.max(segX,iv[1]);
           });
           if(segX<W3) boxM(W3-segX,0.14,1.68,floorMat(3,1),(segX+W3)/2,fy-0.07,2.5);
-          // dark trim framing each opening so the rim reads cleanly
+          // pale oak trim framing each opening, wide enough to
+          // catch the light: the rim of the stairwell — and the
+          // slab edge you can bump into beside a flight — reads
+          // at a glance instead of vanishing into the dark
           holeIv.forEach(function(iv){
-            box(iv[1]-iv[0],0.05,0.08,0x241a12,(iv[0]+iv[1])/2,fy-0.02,1.64);
-            box(iv[1]-iv[0],0.05,0.08,0x241a12,(iv[0]+iv[1])/2,fy-0.02,3.36);
+            box(iv[1]-iv[0],0.06,0.14,0x9a7a48,(iv[0]+iv[1])/2,fy-0.01,1.62);
+            box(iv[1]-iv[0],0.06,0.14,0x9a7a48,(iv[0]+iv[1])/2,fy-0.01,3.38);
+            box(0.14,0.06,1.9,0x9a7a48,iv[0]+0.02,fy-0.01,2.5);
+            box(0.14,0.06,1.9,0x9a7a48,iv[1]-0.02,fy-0.01,2.5);
           });
         }
         boxM(W3,0.14,ROOM_D,texMat(0x33291f,'wood',13,3),W3/2,fy+FLOOR_H+0.07,ROOM_D/2);
@@ -2037,44 +2045,83 @@
         // floor only the climbing one.
         STAIR_XS.forEach(function(sx,si){
           var dirn=(si===STAIR_XS.length-1)?-1:1;
-          // the flights are real, walkable geometry now: ten treads
-          // of 0.16m rise make exactly half a floor (1.6m) per
-          // flight, so the switchback lands precisely on the next
-          // floor. Each tread wears a dark-red runner strip, the
-          // rails stand on turned balusters, and a newel post with
-          // a ball cap marks the foot of every flight.
+          // the flights are real, walkable geometry: ten treads of
+          // 0.16m rise make exactly half a floor (1.6m) per flight,
+          // so the switchback lands precisely on the next floor.
+          // The steps are dressed to READ as steps even in the dark:
+          // a pale riser band on every riser, a light-oak tread cap
+          // overhanging the block, and a brighter red runner down
+          // the middle — nothing like the floorboards' colour. Both
+          // lanes get a handrail on the open side AND the wall side,
+          // brass threshold strips mark each foot / head, a real
+          // slab with a railed drop edge forms the mid landing, and
+          // a lamp hangs over the landing as well as the foot.
+          var STEP_BODY=0x503a26, RISER=0xd8c49a, TREAD=0xc79a58, RAILC=0xd9b878, BALC=0x8a6136, BRASS=0xa8894f;
           if(f<FLOORS-1){
             for(var st=0;st<10;st++){
-              box(0.34,(st+1)*0.16,1.5,0x4a3520,sx+dirn*(st*0.34+0.17),fy+(st+1)*0.08,0.85);
-              box(0.34,0.035,1.5,0xa37f4e,sx+dirn*(st*0.34+0.17),fy+(st+1)*0.16+0.017,0.85);
-              boxM(0.35,0.012,0.92,texMat(0x6e3542,'carpet',1,1),sx+dirn*(st*0.34+0.17),fy+(st+1)*0.16+0.04,0.85);
+              var scx=sx+dirn*(st*0.34+0.17), sTop=fy+(st+1)*0.16;
+              box(0.34,(st+1)*0.16,1.5,STEP_BODY,scx,fy+(st+1)*0.08,0.85);
+              box(0.03,0.15,1.5,RISER,scx-dirn*0.175,sTop-0.075,0.85);
+              box(0.42,0.045,1.58,TREAD,scx-dirn*0.02,sTop+0.022,0.85);
+              boxM(0.35,0.012,0.92,texMat(0x7d3542,'carpet',1,1),scx,sTop+0.052,0.85);
             }
-            var rail=box(3.6,0.06,0.06,0xb08d55,sx+dirn*1.7,fy+1.78,1.62);
+            var rail=box(3.6,0.07,0.07,RAILC,sx+dirn*1.7,fy+1.78,1.62);
             rail.rotation.z=dirn*0.44;
+            var wrail=box(3.2,0.055,0.055,RAILC,sx+dirn*1.55,fy+1.62,0.14);
+            wrail.rotation.z=dirn*0.44;
             for(var ba=0;ba<6;ba++){
               var bao=0.28+ba*0.6, bat=fy+(bao/3.4)*1.6;
-              box(0.045,0.98,0.045,0x6d4c2e,sx+dirn*bao,bat+0.49,1.62);
+              box(0.045,0.98,0.045,BALC,sx+dirn*bao,bat+0.49,1.62);
             }
-            box(0.1,1.06,0.1,0x54401f,sx-dirn*0.02,fy+0.53,1.62);
-            box(0.15,0.06,0.15,0x6d4c2e,sx-dirn*0.02,fy+1.09,1.62);
+            box(0.1,1.06,0.1,0x6d4c2e,sx-dirn*0.02,fy+0.53,1.62);
+            box(0.15,0.06,0.15,RAILC,sx-dirn*0.02,fy+1.09,1.62);
+            // brass threshold strip on the floor at the foot: this
+            // is where the climb starts
+            box(0.34,0.025,1.8,BRASS,sx-dirn*0.3,fy+0.013,0.85);
+            // the mid landing: a slab joining the two flights at
+            // the turn, with support posts and a railed drop edge
+            // on its far side — the edge you stop against is a
+            // visible railing, not thin air
+            box(0.85,0.16,2.95,STEP_BODY,sx+dirn*3.78,fy+FLOOR_H/2-0.08,1.7);
+            box(0.9,0.045,3.0,TREAD,sx+dirn*3.78,fy+FLOOR_H/2+0.022,1.7);
+            boxM(0.92,0.012,0.92,texMat(0x7d3542,'carpet',1,1),sx+dirn*3.78,fy+FLOOR_H/2+0.052,1.7);
+            box(0.06,0.92,0.06,BALC,sx+dirn*4.16,fy+FLOOR_H/2+0.46,1.85);
+            box(0.06,0.92,0.06,BALC,sx+dirn*4.16,fy+FLOOR_H/2+0.46,3.05);
+            box(0.06,0.06,1.5,RAILC,sx+dirn*4.16,fy+FLOOR_H/2+0.92,2.45);
+            box(0.1,1.0,0.1,0x6d4c2e,sx+dirn*3.5,fy+FLOOR_H/2+0.5,1.62);
+            box(0.15,0.06,0.15,RAILC,sx+dirn*3.5,fy+FLOOR_H/2+1.03,1.62);
+            // a lamp over the landing, with its pool on the slab
+            var landBall=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6), new THREE.MeshBasicMaterial({color:0xffd98a}));
+            landBall.position.set(sx+dirn*3.78,fy+2.75,1.7); floorGroups[f].add(landBall);
+            box(0.05,0.3,0.05,0x54401f,sx+dirn*3.78,fy+2.55,1.7);
+            var poolL=new THREE.Mesh(poolGeo,poolMat);
+            poolL.rotation.x=-Math.PI/2; poolL.position.set(sx+dirn*3.78,fy+FLOOR_H/2+0.06,1.7); poolL.scale.set(0.6,0.6,1); poolL.renderOrder=2;
+            floorGroups[f].add(poolL);
           }
           if(f>0){
             for(var dst=0;dst<10;dst++){
-              var dTop=fy-dst*0.16, dBot=fy-1.6;
-              box(0.34,dTop-dBot,1.5,0x4a3520,sx+dirn*(dst*0.34+0.17),(dTop+dBot)/2,2.5);
-              box(0.34,0.035,1.5,0xa37f4e,sx+dirn*(dst*0.34+0.17),dTop+0.017,2.5);
-              boxM(0.35,0.012,0.92,texMat(0x6e3542,'carpet',1,1),sx+dirn*(dst*0.34+0.17),dTop+0.04,2.5);
+              var dTop=fy-dst*0.16, dBot=fy-1.6, dcx=sx+dirn*(dst*0.34+0.17);
+              box(0.34,dTop-dBot,1.5,STEP_BODY,dcx,(dTop+dBot)/2,2.5);
+              box(0.03,0.15,1.5,RISER,dcx+dirn*0.175,dTop-0.075,2.5);
+              box(0.42,0.045,1.58,TREAD,dcx+dirn*0.02,dTop+0.022,2.5);
+              boxM(0.35,0.012,0.92,texMat(0x7d3542,'carpet',1,1),dcx,dTop+0.052,2.5);
             }
-            var drail=box(3.6,0.06,0.06,0xb08d55,sx+dirn*1.7,fy+0.2,3.28);
+            var drail=box(3.6,0.07,0.07,RAILC,sx+dirn*1.7,fy+0.2,3.28);
             drail.rotation.z=-dirn*0.44;
+            var irail=box(3.2,0.055,0.055,RAILC,sx+dirn*1.55,fy+0.12,1.72);
+            irail.rotation.z=-dirn*0.44;
             for(var bd2=0;bd2<6;bd2++){
               var bdo=0.28+bd2*0.6, bdt=fy-(bdo/3.4)*1.6;
-              box(0.045,0.98,0.045,0x6d4c2e,sx+dirn*bdo,bdt+0.49,3.28);
+              box(0.045,0.98,0.045,BALC,sx+dirn*bdo,bdt+0.49,3.28);
             }
             // guard rail along the open edge of the stairwell
-            box(0.05,0.95,0.05,0x54401f,sx-dirn*0.35,fy+0.48,3.42);
-            box(0.05,0.95,0.05,0x54401f,sx+dirn*3.75,fy+0.48,3.42);
-            box(4.3,0.05,0.05,0xb08d55,sx+dirn*1.7,fy+0.95,3.42);
+            box(0.06,0.95,0.06,BALC,sx-dirn*0.35,fy+0.48,3.42);
+            box(0.06,0.95,0.06,BALC,sx+dirn*1.7,fy+0.48,3.42);
+            box(0.06,0.95,0.06,BALC,sx+dirn*3.75,fy+0.48,3.42);
+            box(4.3,0.06,0.06,RAILC,sx+dirn*1.7,fy+0.95,3.42);
+            // brass threshold strip at the head: this is where
+            // the descent starts
+            box(0.34,0.025,1.8,BRASS,sx-dirn*0.3,fy+0.013,2.5);
           }
           var lampBall=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6), new THREE.MeshBasicMaterial({color:0xffd98a}));
           lampBall.position.set(sx,fy+2.75,0.25); floorGroups[f].add(lampBall);
@@ -2190,49 +2237,56 @@
     }
 
     /* ---------- interaction ---------- */
+    /* short Japanese names for search-point furniture, so the
+       prompt and the action button can name the actual target
+       ("棚を調べる") instead of a bare 「調べる」 */
+    var PROP_JP={sofa:'ソファ',tv:'テレビ',locker:'ロッカー',shoecab:'靴箱',toolbox:'工具箱',shelf:'棚',
+                 bed:'ベッド',dresser:'箪笥',desk:'机',sink:'洗面台',bookshelf:'本棚',boxes:'段ボール箱',
+                 toybox:'おもちゃ箱',umbrella:'傘立て',curtain:'カーテン'};
     function currentInteract(){
       var p=G.player;
       if(G.mode!=='play') return null;
       if(p.stair) return null;
       if(p.hidden) return {kind:'unhide', label:'出る'};
       if(p.searchT>0||p.entering) return null;
-      var fwd=pFwd();
       var best=null,bd=1e9;
       function consider(d,obj){
-        // must be roughly in front of you (or very close) — this is a
-        // first-person game, you search what you are looking at
-        var dx=obj.tx-p.x, dz=obj.tz-p.z, dd=Math.sqrt(dx*dx+dz*dz)||0.001;
-        if(dd>0.95&&(dx*fwd.x+dz*fwd.z)/dd<0.05) return;
+        // no facing gate: the 調べる button (and taps, which share
+        // this path) must fire on the nearest target in range even
+        // when it sits at the edge of — or just outside — the view.
+        // Players reported the button "doing nothing" unless the
+        // spot itself was tapped, which was this dot-product check
+        // plus the old 1.9m reach silently discarding the target.
         if(d<bd){bd=d;best=obj;}
       }
       G.points.forEach(function(pt){
         if(pt.f===p.f&&!pt.searched){
-          var d=Math.hypot(pt.x-p.x,pt.z-p.z); if(d>=1.9) return;
+          var d=Math.hypot(pt.x-p.x,pt.z-p.z); if(d>=2.6) return;
           if(pt.locked&&!G.got.key) consider(d,{kind:'safeLocked',label:'鍵のかかった保管庫（真鍮の鍵が必要）',pt:pt,tx:pt.x,tz:pt.z});
           else if(pt.locked) consider(d,{kind:'search',label:'真鍮の鍵で保管庫を開ける',pt:pt,tx:pt.x,tz:pt.z});
-          else consider(d,{kind:'search',label:'調べる',pt:pt,tx:pt.x,tz:pt.z});
+          else consider(d,{kind:'search',label:(PROP_JP[pt.type]?PROP_JP[pt.type]+'を調べる':'調べる'),pt:pt,tx:pt.x,tz:pt.z});
         }
       });
       ROOM_DEFS.forEach(function(rd){
         if(rd.f!==p.f) return;
         rd.props.forEach(function(pr){
           var pp=propPos(rd,pr), d=Math.hypot(pp.x-p.x,pp.z-p.z);
-          if(pr.hide&&d<1.9){
+          if(pr.hide&&d<2.6){
             var tr=HIDE_TRAITS[pr.t]||{rate:1,enter:0.25,desc:''};
             consider(d,{kind:'hide',label:'隠れる：'+pr.hide+(tr.desc?'（'+tr.desc+'）':''),x:pp.x,z:pp.z,tx:pp.x,tz:pp.z,spotName:pr.hide,propT:pr.t,rate:tr.rate,enter:tr.enter});
           }
-          if(pr.exit==='front'&&d<2.3){
+          if(pr.exit==='front'&&d<3.0){
             if(G.got.key&&G.got.gatekey) consider(d,{kind:'escapeFront',label:'鍵を開けて脱出',tx:pp.x,tz:pp.z});
             else if(G.got.key) consider(d,{kind:'locked',label:'玄関は開くが鉄門の鍵が必要',tx:pp.x,tz:pp.z});
             else if(G.got.gatekey) consider(d,{kind:'locked',label:'鉄門の鍵はある。玄関の真鍮の鍵が必要',tx:pp.x,tz:pp.z});
             else consider(d,{kind:'locked',label:'玄関ドア（鍵が2つ必要）',tx:pp.x,tz:pp.z});
           }
-          if(pr.exit==='breaker'&&d<1.9){
+          if(pr.exit==='breaker'&&d<2.6){
             if(G.got.fuse&&!G.fuseInstalled) consider(d,{kind:'fuse',label:'ヒューズを取り付ける',tx:pp.x,tz:pp.z});
             else if(G.fuseInstalled) consider(d,{kind:'info',label:'配電盤（復旧済み）',tx:pp.x,tz:pp.z});
             else consider(d,{kind:'info',label:'配電盤（ヒューズがない）',tx:pp.x,tz:pp.z});
           }
-          if(pr.exit==='car'&&d<2.7){
+          if(pr.exit==='car'&&d<3.4){
             if(G.fuseInstalled&&G.got.carkey) consider(d,{kind:'escapeCar',label:'車で脱出する',tx:pp.x,tz:pp.z});
             else if(G.fuseInstalled) consider(d,{kind:'info',label:'車（車の鍵がない）',tx:pp.x,tz:pp.z});
             else if(G.got.carkey) consider(d,{kind:'info',label:'車（電力が来ていない）',tx:pp.x,tz:pp.z});
@@ -3060,6 +3114,18 @@
         if(z>=0&&z<=1.66){ for(var b=0;b<FLOORS-1;b++) cand(floorY(b)+t*(FLOOR_H/2)); }
         if(z>=1.66&&z<=3.5){ for(var b2=0;b2<FLOORS-1;b2++) cand(floorY(b2)+FLOOR_H-t*(FLOOR_H/2)); }
       }
+      // the mid landing is a real plateau, not just the point
+      // where the two ramps happen to meet: across the last metre
+      // of the run the ground sits at half-floor height in both
+      // lanes, so turning at the switchback has room to spare
+      // instead of demanding a step sideways within 0.62m of
+      // height agreement in a 0.66m window
+      for(var si3=0;si3<STAIR_XS.length;si3++){
+        var lx3=(x-STAIR_XS[si3])*stairDirn(si3);
+        if(lx3>=2.95&&lx3<=4.15&&z>=0&&z<=3.5){
+          for(var b3=0;b3<FLOORS-1;b3++) cand(floorY(b3)+FLOOR_H/2);
+        }
+      }
       return best;
     }
     function onStairTerrain(x,z,y){
@@ -3121,6 +3187,7 @@
     function updatePlayer(dt){
       var p=G.player;
       p.stairCD=Math.max(0,p.stairCD-dt);
+      G.blockedT=Math.max(0,(G.blockedT||0)-dt);
       p.safeT=Math.max(0,(p.safeT||0)-dt);
       if(!G.ambushRoomDone&&roomIdx(p.f,roomOfX(p.x))===G.ambushRoom){
         G.ambushRoomDone=true; triggerAmbush();
@@ -3189,7 +3256,15 @@
         // height under the new position decides whether the step
         // happens — no auto-climb, no sliding, full stop / turn /
         // walk-back control on the flights themselves
+        var mbx=p.x, mbz=p.z;
         movePlayerFree(p, vx/vl*speed*dt, vz/vl*speed*dt);
+        // pushing into a wall, a slab edge or a railing: the step
+        // was refused outright or slid to almost nothing. Remember
+        // it briefly so the HUD can say "壁にぶつかっている" — on
+        // the switchback the blocking face is often outside the
+        // pulled-in camera's view, which is exactly why players
+        // could not tell they were stuck on something.
+        if(Math.hypot(p.x-mbx,p.z-mbz)<speed*dt*0.25){ G.blockedT=0.55; G.blockDir={x:vx/vl, z:vz/vl}; }
         p.walkPh+=dt*(p.dashing?11:8);
         pStepTimer-=dt;
         if(pStepTimer<=0){ playStep(p.dashing?0.14:0.07,false); pStepTimer=p.dashing?0.23:0.34; }
@@ -3305,6 +3380,7 @@
        RENDERING — camera, killer model sync, markers, lights
        ============================================================ */
     var spotCur=0, lastKX=0, lastKZ=0;
+    var barrierMark=null, barrierFill=null, barrierEdge=null;
     var camSm=null, lookSm=null, lastCamKey='', lastVisFloor=-1;
     var kSmPos=null, kSmFace=0, kSwing=0, pSwing=0;
     function render(t,dt){
@@ -3584,6 +3660,29 @@
         var sc=0.35+0.06*pu;
         spr.scale.set(sc,sc,1);
       }
+      // the wall she is pressed against, drawn for as long as she
+      // pushes into it: a pale outline + translucent face floating
+      // exactly on the blocking surface. On the switchback the
+      // blocker is often a slab edge or a railing the pulled-in
+      // camera has already moved past, so without this the stop
+      // reads as "walking into nothing" — the surface she is
+      // actually touching is never allowed to be fully invisible.
+      if(!barrierMark){
+        barrierFill=new THREE.Mesh(new THREE.PlaneGeometry(1.35,1.75),
+          new THREE.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
+        barrierEdge=new THREE.LineSegments(new THREE.EdgesGeometry(barrierFill.geometry),
+          new THREE.LineBasicMaterial({color:0xffe9b0,transparent:true,opacity:0}));
+        barrierMark=new THREE.Group(); barrierMark.add(barrierFill); barrierMark.add(barrierEdge);
+        barrierMark.visible=false; scene.add(barrierMark);
+      }
+      if(G.mode==='play'&&(G.blockedT||0)>0&&G.blockDir&&!p.hidden){
+        var bd2=G.blockDir, bOp=Math.min(1,G.blockedT/0.3);
+        barrierMark.visible=true;
+        barrierMark.position.set(p.x+bd2.x*0.46, feetYOf(p)+0.88, p.z+bd2.z*0.46);
+        barrierMark.rotation.y=Math.atan2(-bd2.x,-bd2.z);
+        barrierFill.material.opacity=0.15*bOp;
+        barrierEdge.material.opacity=0.8*bOp;
+      }else barrierMark.visible=false;
       // floor culling: only the player's floor and its neighbours draw
       var pf=(G.mode==='title')?3:p.f;
       if(pf!==lastVisFloor){
@@ -3640,13 +3739,18 @@
             label=lightLeaks()?'出る（光が漏れている！ 電灯ボタンで消して）':((G.killer.active&&G.killer.f===G.player.f)?'出る（男はまだ同じ階にいる…）':'出る');
           }
           else if(it) label=it.label;
+          else if((G.blockedT||0)>0) label='壁にぶつかっている';
           else if(nearStair(G.player.x,G.player.z)){
             stairLabel=true;
             if(G.player.stair) label=(G.player.stair.dir>0)?'階段を登っている…':'階段を降りている…';
             else label='階段　歩いてそのまま登り降りできる';
           }
-          if(label){ elPrompt.textContent=label; elPrompt.style.opacity=1; btnAct.textContent=G.invest?'身を引く':(G.player.hidden?'出る':(stairLabel?'階段':(label.length>7?label.slice(0,7):label))); }
+          if(label){ elPrompt.textContent=label; elPrompt.style.opacity=1; btnAct.textContent=G.invest?'身を引く':(G.player.hidden?'出る':(stairLabel?'階段':(label.length>9?label.slice(0,9):label))); }
           else{ elPrompt.style.opacity=0; btnAct.textContent='調べる'; }
+          // the button lights up whenever pressing it would do
+          // something, and its text names the target — no more
+          // guessing whether you are in range
+          btnAct.classList.toggle('ready', !!it||!!G.player.hidden||!!G.invest);
           if(G.player.searchT>0||G.player.entering) btnAct.textContent='…';
           // killer state tag + sound-direction hint
           var k=G.killer;
