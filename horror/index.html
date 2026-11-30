@@ -728,7 +728,7 @@
     /* ---------- look drag (right side): drag to turn the first-person
        camera; a tap without drag is an investigate, like the button.
        While hiding, the view is clamped around the way out of the spot. ---------- */
-    var lookId=null, lookLast=null, lookDragged=false;
+    var lookId=null, lookLast=null, lookDragged=false, lookStart=null;
     function applyLook(dx,dy){
       if(!G||G.mode!=='play') return;
       var p=G.player;
@@ -752,7 +752,7 @@
         return;
       }
       if(lookId===null){
-        lookId=e.pointerId; lookLast={x:sp.x,y:sp.y}; lookDragged=false;
+        lookId=e.pointerId; lookLast={x:sp.x,y:sp.y}; lookDragged=false; lookStart={x:sp.x,y:sp.y};
         try{ cvs.setPointerCapture(e.pointerId); }catch(err){}
       }
     });
@@ -767,7 +767,14 @@
       }
       if(lookId===e.pointerId&&lookLast){
         var lx=sp.x-lookLast.x, ly=sp.y-lookLast.y;
-        if(Math.abs(lx)+Math.abs(ly)>1.5) lookDragged=true;
+        /* a drag is judged by TOTAL displacement from where the
+           finger landed, not by a single move event: the old
+           per-event 1.5px test flipped almost every real tap —
+           fingertip jitter of a pixel or two is normal — into a
+           "look drag", and the tap (investigate / hide) was
+           silently swallowed. Under ~10px of travel it stays a
+           tap; past it, it is a look drag. */
+        if(!lookDragged&&lookStart&&Math.hypot(sp.x-lookStart.x,sp.y-lookStart.y)>10) lookDragged=true;
         if(lookDragged) applyLook(lx,ly);
         lookLast={x:sp.x,y:sp.y};
       }
@@ -781,7 +788,7 @@
       }
       if(lookId===e.pointerId){
         var wasLookDrag=lookDragged;
-        lookId=null; lookLast=null; lookDragged=false;
+        lookId=null; lookLast=null; lookDragged=false; lookStart=null;
         if(!wasLookDrag&&G&&G.mode==='play') doInteract(); // right-side tap = investigate
       }
     }
@@ -2465,6 +2472,7 @@
       var seen=canKillerSeeRaw();
       p.hidden={x:spot.x, z:spot.z, name:spot.name, t:spot.t, rate:spot.rate||1};
       p.hideSeen=seen;
+      p.hideGraceT=0.35;   // a held movement key/stick must not throw her straight back out
       p.hideYaw=Math.PI;                 // face out of the spot, into the room
       p.yaw=Math.PI; p.pitch=0.05;
       G.discover=0;
@@ -2566,9 +2574,17 @@
           banner('！！ ― '+it.spotName+'の中に、男が潜んでいた！',2.4);
           return;
         }
+        /* drop any residual stick input NOW: the natural way to
+           press this button is with the other thumb while the
+           movement thumb is still down, and that leftover vector
+           used to cancel the climb-in (or, for the instant bed,
+           exit the spot again) on the very next frame — the tap
+           was consumed and only a second press, after the stick
+           had been released, ever hid her. */
+        stickReset();
         p.x=it.x; p.z=(it.propT==='bed')? it.z : Math.min(ROOM_D-0.4,it.z+0.15);
         var spot={x:it.x, z:it.z, name:it.spotName, t:it.propT, rate:it.rate};
-        if(it.enter>0){ p.entering={spot:spot, left:it.enter}; playRustle(); }
+        if(it.enter>0){ p.entering={spot:spot, left:it.enter, t:0}; playRustle(); }
         else completeHide(spot);
       }else if(it.kind==='locked'){
         banner('鍵が足りない。真鍮の鍵と鉄門の鍵、両方が必要だ',2.4);
@@ -2864,6 +2880,35 @@
         navPF=pf;
       }catch(e){ navPF=null; }
     }
+    /* Can the killer actually STAND at (x,z) on floor f? Inside the
+       room bounds and clear of every collider with his radius to
+       spare. Goals that fail this test are unreachable by
+       construction: he pushes against the furniture forever and,
+       patrol having no timeout, never gives up — the reported
+       "stuck at the entrance" freeze (traced to patrol / search
+       goals rolled inside bed and desk colliders). Every goal the
+       state machine hands him is sanitised through here. */
+    function killerGoalFree(x,z,f){
+      if(x<0.5||x>W3-0.5||z<0.5||z>ROOM_D-0.5) return false;
+      var list=colliders[f]||[];
+      for(var i=0;i<list.length;i++){ var c=list[i];
+        if(x>c.x1-0.5&&x<c.x2+0.5&&z>c.z1-0.5&&z<c.z2+0.5) return false; }
+      return true;
+    }
+    /* The nearest standable point to a preferred goal: the goal
+       itself when free, else a ring of fallbacks biased toward the
+       room side (+z, away from the back wall the furniture hugs).
+       Used for hiding-spot approach points — a bed's approach
+       (its z + 0.8) sits INSIDE the bed's own deep collider, so
+       without this he could never reach a bed spot at all. */
+    function freeStandPoint(x,z,f){
+      var offs=[[0,0],[0,0.6],[0.9,0.3],[-0.9,0.3],[0,1.3],[1.6,0.8],[-1.6,0.8],[0,2.0],[0,-0.9]];
+      for(var i=0;i<offs.length;i++){
+        var cx=x+offs[i][0], cz=z+offs[i][1];
+        if(killerGoalFree(cx,cz,f)) return {x:cx,z:cz};
+      }
+      return {x:x,z:z};
+    }
     function navSegDist(px,pz,ax,az,bx,bz){
       var vx=bx-ax, vz=bz-az, wx=px-ax, wz=pz-az;
       var c2=vx*vx+vz*vz;
@@ -2960,11 +3005,28 @@
       }
       var dx=nx-k.x, dz=nz-k.z, d=Math.hypot(dx,dz);
       if(d>0.12){
+        var ox=k.x, oz=k.z;
         var step=Math.min(d,speed*dt);
         k.x+=dx/d*step; k.z+=dz/d*step;
         k.face=angleLerp(k.face,Math.atan2(dx,dz),dt*7);
         k.walkPh+=dt*speed*2.6;
         collide(k,0.34,k.f);
+        /* no-progress watchdog: commanded to move, but the world
+           (a collider, a jamb, a goal inside furniture) is holding
+           him in place. Sliding along a wall still counts as
+           progress; only near-zero displacement feeds the timer.
+           After ~1.6s of it the leg is declared failed — the nav
+           cache is dropped and the caller re-targets (patrol picks
+           a new room, search advances, suspicious gives up) —
+           instead of him pushing on the spot forever. The timer
+           restarts whenever the goal itself changes. */
+        if(k.stuckGx===undefined||Math.hypot(tx-k.stuckGx,tz-k.stuckGz)>0.75||tf!==k.stuckGf){
+          k.stuckGx=tx; k.stuckGz=tz; k.stuckGf=tf; k.stuckT=0;
+        }
+        var prog=(speed*dt)>0?Math.hypot(k.x-ox,k.z-oz)/(speed*dt):1;
+        if(prog<0.3) k.stuckT=(k.stuckT||0)+dt;
+        else k.stuckT=Math.max(0,(k.stuckT||0)-dt*1.5);
+        if(k.stuckT>1.6){ k.stuckT=0; k.nav=null; return false; }
         return true;
       }
       // on top of a mid-path waypoint: the path advances from here
@@ -2982,7 +3044,17 @@
       }else{
         rd=pick(ROOM_DEFS);
       }
-      k.targetF=rd.f; k.targetX=rd.c*ROOM_W+rr(1.5,ROOM_W-1.5); k.targetZ=rr(1.5,ROOM_D-1.5);
+      /* the patrol goal must be a point he can stand at: a roll
+         inside a bed / desk collider is unreachable and, patrol
+         having no timeout, froze him against the furniture for
+         good. Resample a few times, then fall back to the room
+         centre (always clear). */
+      var ptx=rd.c*ROOM_W+ROOM_W/2, ptz=ROOM_D/2;
+      for(var pti=0;pti<10;pti++){
+        var candX=rd.c*ROOM_W+rr(1.5,ROOM_W-1.5), candZ=rr(1.5,ROOM_D-1.5);
+        if(killerGoalFree(candX,candZ,rd.f)){ ptx=candX; ptz=candZ; break; }
+      }
+      k.targetF=rd.f; k.targetX=ptx; k.targetZ=ptz;
       k.pauseT=0;
     }
     /* ---------- the investigation: his hand on your hiding spot ----------
@@ -3097,7 +3169,8 @@
           playSnip(0.4,killerPan());
         }
         if(k.state!=='suspicious') killerSetState('suspicious');
-        k.targetX=p.hidden.x; k.targetZ=p.hidden.z+0.8; k.targetF=p.f; k.pauseT=0;
+        var lap=freeStandPoint(p.hidden.x,p.hidden.z+0.8,p.f);
+        k.targetX=lap.x; k.targetZ=lap.z; k.targetF=p.f; k.pauseT=0;
       }
 
       if(k.state==='patrol'){
@@ -3118,7 +3191,13 @@
         if(k.pauseT>0){ /* just burst out: frozen for a split second */ }
         else if(p.hidden&&p.hideSeen){
           if(!killerMoveToward(p.hidden.x,p.hidden.z+0.8,p.f,4.05,dt)){
-            startStruggle('隠れたところを見られていた…引きずり出された！');
+            // arrival — or a leg the watchdog gave up on. Only a
+            // killer who actually reached the spot drags her out;
+            // one who was blocked short of it falls back to
+            // searching instead of grabbing her through the room.
+            if(Math.hypot(k.x-p.hidden.x,k.z-p.hidden.z)<1.7){
+              startStruggle('隠れたところを見られていた…引きずり出された！');
+            }else{ killerSetState('search'); beginSearch(); }
           }
         }else if(p.hidden&&!p.hideSeen){
           killerSetState('search'); beginSearch();
@@ -3148,8 +3227,16 @@
       k.z=Math.max(0.3,Math.min(ROOM_D-0.3,k.z));
 
       if(p.hidden&&!p.hideSeen&&!k.stair&&(k.state==='search'||k.state==='suspicious'||k.state==='patrol')){
-        if(k.f===p.f&&Math.hypot(k.x-p.hidden.x,k.z-p.hidden.z)<1.15){
-          if(!G.invest) startInvest();
+        if(k.f===p.f){
+          // close to the spot itself — or, for a deep piece of
+          // furniture like a bed (whose collider keeps him ~1.5m
+          // from the hidden point), close to the spot's standable
+          // approach point: either way he is at the spot, working
+          // at it, and the investigation begins.
+          var iap=freeStandPoint(p.hidden.x,p.hidden.z+0.8,p.f);
+          if(Math.hypot(k.x-p.hidden.x,k.z-p.hidden.z)<1.15||Math.hypot(k.x-iap.x,k.z-iap.z)<0.62){
+            if(!G.invest) startInvest();
+          }
         }
       }
       updateInvest(dt);
@@ -3164,11 +3251,20 @@
       var k=G.killer;
       k.wanderPts=[]; k.wanderI=0;
       var cx=k.lastSeenX, cz=k.lastSeenZ, cf=k.lastSeenF;
-      k.wanderPts.push({x:cx,z:cz,f:cf});
+      /* every search goal is snapped to a standable point: the
+         last-seen spot can sit inside a collider's margin, the
+         random points can land inside furniture, and a bed's
+         approach point (z + 0.8) is inside the bed itself — each
+         of those left him pushing at the spot until the search
+         timed out, and at a bed he could not even get close
+         enough to start investigating it. */
+      var firstPt=freeStandPoint(cx,cz,cf);
+      k.wanderPts.push({x:firstPt.x,z:firstPt.z,f:cf});
       var rd0=ROOM_DEFS[roomIdx(cf,roomOfX(cx))];
-      rd0.props.forEach(function(pr){ if(pr.hide){ var pp=propPos(rd0,pr); k.wanderPts.push({x:pp.x,z:pp.z+0.8,f:cf}); } });
+      rd0.props.forEach(function(pr){ if(pr.hide){ var pp=propPos(rd0,pr); var ap=freeStandPoint(pp.x,pp.z+0.8,cf); k.wanderPts.push({x:ap.x,z:ap.z,f:cf}); } });
       for(var i=0;i<2;i++){
-        k.wanderPts.push({x:Math.max(0.6,Math.min(W3-0.6,cx+rr(-7.5,7.5))), z:Math.max(0.8,Math.min(ROOM_D-0.8,cz+rr(-3,3))), f:cf});
+        var rp=freeStandPoint(Math.max(0.6,Math.min(W3-0.6,cx+rr(-7.5,7.5))), Math.max(0.8,Math.min(ROOM_D-0.8,cz+rr(-3,3))), cf);
+        k.wanderPts.push({x:rp.x, z:rp.z, f:cf});
       }
       var otherFloors=[];
       if(cf>0) otherFloors.push(cf-1);
@@ -3441,6 +3537,7 @@
       G.blockedT=Math.max(0,(G.blockedT||0)-dt);
       G.blockPaneT=Math.max(0,(G.blockPaneT||0)-dt);
       p.safeT=Math.max(0,(p.safeT||0)-dt);
+      p.hideGraceT=Math.max(0,(p.hideGraceT||0)-dt);
       if(!G.ambushRoomDone&&roomIdx(p.f,roomOfX(p.x))===G.ambushRoom){
         G.ambushRoomDone=true; triggerAmbush();
       }
@@ -3470,14 +3567,19 @@
       }
       if(p.entering){
         p.moving=false; p.dashing=false;
-        if(keys.left||keys.right||keys.up||keys.down||stickMag>0.45){ p.entering=null; return; }
+        /* a deliberate move away still cancels the climb-in — but
+           only after a short grace: input that is merely left over
+           from walking up to the spot (the stick not yet released
+           when the button was tapped) must not eat the tap. */
+        p.entering.t=(p.entering.t||0)+dt;
+        if(p.entering.t>0.3&&(keys.left||keys.right||keys.up||keys.down||stickMag>0.45)){ p.entering=null; return; }
         p.entering.left-=dt;
         if(p.entering.left<=0){ var en=p.entering; p.entering=null; completeHide(en.spot); }
         return;
       }
       if(p.hidden){
         p.moving=false; p.dashing=false;
-        if(!G.invest&&(keys.left||keys.right||keys.up||keys.down||stickMag>0.5)){ exitHide(); }
+        if(!G.invest&&p.hideGraceT<=0&&(keys.left||keys.right||keys.up||keys.down||stickMag>0.5)){ exitHide(); }
         return;
       }
       if(p.searchT>0){
@@ -4300,10 +4402,19 @@
 
     newGame();
     layout();
-    buildWorld();
-    layout();
     showTitle();
-    requestAnimationFrame(frame);
+    /* the one-time 3D world build (geometry, textures, navmesh,
+       model loads) runs a tick after parsing instead of inside
+       it: the title is already on screen, and the document's
+       load milestone is no longer held up by the heaviest
+       synchronous work in the file — on a slow device the old
+       order could keep the page officially "loading" for many
+       seconds after the title was already usable. */
+    setTimeout(function(){
+      buildWorld();
+      layout();
+      requestAnimationFrame(frame);
+    },0);
 </script>
 </body>
 </html>
