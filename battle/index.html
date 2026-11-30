@@ -441,7 +441,10 @@ function noiseHit(vol,dur,freq){
   src.connect(fl); fl.connect(g); g.connect(a.destination); src.start(t); src.stop(t+dur+0.02);
 }
 
-/* ---------- BGM: original WebAudio loop, intensity follows the battle ---------- */
+/* ---------- BGM: original WebAudio loop in a Smash-style orchestral-rock
+   battle-anthem arrangement (driving rock drums, palm-muted guitar chugs,
+   brass stabs, string arpeggios and a heroic lead melody — an original tune,
+   not a copy of any existing game's music). Intensity follows the battle. ---------- */
 var bgm={on:true,playing:false,timer:null,step:0,nextT:0,gain:null,noise:null,intensity:0,startAlive:6};
 function bgmInit(){
 if(bgm.gain)return;
@@ -473,32 +476,67 @@ var fl=a.createBiquadFilter(); fl.type='highpass'; fl.frequency.value=freq;
 var g=a.createGain(); g.gain.setValueAtTime(vol,time); g.gain.exponentialRampToValueAtTime(0.001,time+dur);
 src.connect(fl); fl.connect(g); g.connect(bgm.gain); src.start(time); src.stop(time+dur+0.02);
 }
-var BGM_ROOTS=[45,41,48,43];
-var BGM_CHORDS=[[57,60,64],[53,57,60],[55,60,64],[55,59,62]];
+function bgmGtr(m,time,dur,vol){
+/* palm-muted guitar chug: detuned saws through a closing lowpass */
+var a=ac(); if(!a||!bgm.gain)return;
+var fl=a.createBiquadFilter(); fl.type='lowpass'; fl.frequency.setValueAtTime(1500,time); fl.frequency.exponentialRampToValueAtTime(320,time+dur);
+var g=a.createGain(); g.gain.setValueAtTime(vol,time); g.gain.exponentialRampToValueAtTime(0.001,time+dur);
+fl.connect(g); g.connect(bgm.gain);
+[0,4].forEach(function(det){
+var o=a.createOscillator(); o.type='sawtooth'; o.frequency.value=midiF(m); o.detune.value=det-2;
+o.connect(fl); o.start(time); o.stop(time+dur+0.02);
+});
+}
+function bgmBrass(m,time,dur,vol){
+/* brass stab: saw stack with a quick bright attack */
+var a=ac(); if(!a||!bgm.gain)return;
+var o=a.createOscillator(), g=a.createGain();
+o.type='sawtooth'; o.frequency.value=midiF(m);
+g.gain.setValueAtTime(0.001,time); g.gain.exponentialRampToValueAtTime(vol,time+0.03); g.gain.exponentialRampToValueAtTime(0.001,time+dur);
+o.connect(g); g.connect(bgm.gain); o.start(time); o.stop(time+dur+0.02);
+}
+/* 8-bar heroic progression in D minor: Dm - Bb - F - C / Dm - Bb - Gm - A */
+var BGM_ROOTS=[50,46,53,48,50,46,55,57];
+var BGM_CHORDS=[[62,65,69],[58,62,65],[65,69,72],[60,64,67],[62,65,69],[58,62,65],[67,70,74],[69,73,76]];
 var BGM_MELODY=[
-69,0,72,0,76,0,74,72, 69,0,0,72, 0,0,69,0,
-65,0,69,0,72,0,69,65, 69,0,0,0, 0,0,0,0,
-67,0,72,0,76,0,79,76, 72,0,0,72, 0,0,67,0,
-71,0,74,0,79,0,74,71, 69,0,72,0, 76,0,0,0
+74,0,0,74, 0,77,0,81, 0,0,79,0, 77,0,76,0,
+70,0,0,74, 0,77,0,74, 0,0,70,0, 74,0,0,0,
+77,0,0,77, 0,81,0,84, 0,0,81,0, 79,0,77,0,
+76,0,0,0, 79,0,0,0, 84,0,81,79, 76,0,74,0,
+74,0,77,0, 81,0,0,0, 86,0,84,81, 84,0,0,0,
+82,0,0,0, 81,0,79,0, 77,0,0,0, 74,0,77,0,
+79,0,0,79, 0,82,0,79, 0,0,74,0, 77,0,0,0,
+76,0,0,0, 73,0,0,0, 69,0,73,0, 76,0,81,0
 ];
-var BGM_BASS=[0,0,12,0, 0,0,12,0, 0,0,12,0, 7,0,12,0];
 function bgmStep(step,time){
-var bar=Math.floor(step/16)%4, s16=step%16, inten=bgm.intensity;
-var root=BGM_ROOTS[bar], chord=BGM_CHORDS[bar];
+var bar=Math.floor(step/16)%8, s16=step%16, inten=bgm.intensity;
+var root=BGM_ROOTS[bar], chord=BGM_CHORDS[bar], i;
+/* drums: four-on-the-floor kick, backbeat snare, crash on phrase heads */
 if(s16%4===0) bgmKick(time);
-if(s16===4||s16===12) bgmNoise(time,0.11,0.20,900);
-if(s16%2===0) bgmNoise(time,0.03,0.07,6500);
-else if(inten>=2) bgmNoise(time,0.025,0.05,7000);
-if(s16%2===0) bgmTone(root-12+BGM_BASS[s16],time,0.21,'sawtooth',0.26);
-var mel=BGM_MELODY[(bar*16+s16)%64];
-if(mel) bgmTone(mel,time,inten>=1?0.17:0.2,'square',0.13);
-if(inten>=1 && s16%4===2) bgmTone(chord[s16%3]+12,time,0.1,'triangle',0.08);
-if(inten>=2) bgmTone(chord[step%3]+12,time,0.09,'triangle',0.06);
+if(inten>=2 && s16===14) bgmKick(time);
+if(s16===4||s16===12) bgmNoise(time,0.12,0.22,1700);
+if(s16===0 && (bar===0 || (inten>=1 && bar===4))) bgmNoise(time,0.5,0.15,5200);
+if(s16%2===0) bgmNoise(time,0.03,0.06,7000);
+else if(inten>=1) bgmNoise(time,0.05,0.04,7600);
+/* bass: driving 8th pulse with an octave pop late in the bar */
+if(s16%2===0) bgmTone(root-12+(s16===14?12:0),time,0.2,'sawtooth',0.2);
+/* guitar: palm-muted chugs on 8ths, gallop 16ths as the fight heats up */
+if(s16%2===0) bgmGtr(root-12,time,0.11,0.15);
+else if(inten>=1 && s16%4===3) bgmGtr(root-12,time,0.09,0.12);
+/* brass: full stab on the bar head, answering stab mid-bar when hot */
+if(s16===0){ for(i=0;i<3;i++){ if(inten>=1) bgmBrass(chord[i],time,0.3,0.05); else bgmTone(chord[i],time,0.85,'triangle',0.05);} }
+if(inten>=1 && s16===8){ for(i=0;i<3;i++) bgmBrass(chord[i],time,0.16,0.04); }
+/* strings: running arpeggio over the chords */
+if(inten>=1) bgmTone([chord[0],chord[1],chord[2],chord[1]][step%4]+12,time,0.09,'triangle',0.05);
+else if(s16%2===0) bgmTone(chord[(s16/2)%3]+12,time,0.13,'triangle',0.04);
+/* lead: heroic theme, square bite layered with a saw body */
+var mel=BGM_MELODY[step%128];
+if(mel){ bgmTone(mel,time,0.24,'square',0.11); bgmTone(mel,time,0.24,'sawtooth',0.045); }
 }
 function bgmLoop(){
 if(!bgm.playing)return;
 var a=ac(); if(!a)return;
-var bpm=132+bgm.intensity*10, stepDur=60/bpm/4;
+var bpm=152+bgm.intensity*6, stepDur=60/bpm/4;
 while(bgm.nextT<a.currentTime+0.25){ bgmStep(bgm.step,bgm.nextT); bgm.nextT+=stepDur; bgm.step++;}
 }
 function startBGM(){
