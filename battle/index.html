@@ -303,6 +303,7 @@ body.rotated .topbar{right:8px}
 <summary>🎮 コマンド一覧・必殺技（タップで開く）</summary>
 <div>
 <b>弱攻撃：</b>👊ボタン単押し（スティック中立）<br>
+<b>連続攻撃：</b>弱攻撃を<b>連打すると3発目からその場で連続攻撃</b>に移行。<b>連打を続けている間ずっと連撃が続き、その間は移動できない</b>。連打をやめる・吹っ飛ばされる・シールド/スマッシュ/必殺技で終了。1発ごとのダメージは小さい代わりに相手をその場に留める<br>
 <b>強攻撃：</b>スティックを倒して👊 ― 上＝<b>上強</b>（真上を攻撃して上へ吹っ飛ばす）／横＝<b>横強</b>／下＝<b>下強</b>。武器の効果も乗ります<br>
 <b>スマッシュ：</b>💥ボタンを長押しで溜めて離す（最大1.6倍）か、スティックを素早く倒す＋👊。スティックの方向で <b>上スマッシュ／横スマッシュ／下スマッシュ</b><br>
 <b>空中攻撃：</b>空中でスティック方向＋👊 ― 上＝上空中（真上）／前＝前空中／後ろ＝後空中／下＝下空中（メテオ気味に下へ）<br>
@@ -351,7 +352,7 @@ body.rotated .topbar{right:8px}
 <details class="cmdlist">
 <summary>🎮 コマンド一覧・必殺技</summary>
 <div>
-<b>弱攻撃：</b>👊単押し／<b>強攻撃：</b>スティック上・横・下＋👊（上強は真上を攻撃）<br>
+<b>弱攻撃：</b>👊単押し／<b>連続攻撃：</b>👊連打で3発目から移行し、連打をやめるまで続く（その間は移動不可）／<b>強攻撃：</b>スティック上・横・下＋👊（上強は真上を攻撃）<br>
 <b>スマッシュ：</b>💥長押しで溜めて離す（最大1.6倍）／フリック＋👊。方向で上・横・下スマッシュ<br>
 <b>空中攻撃：</b>空中で方向＋👊（上・前・後・下）／<b>ジャンプ：</b>⬆ボタン or スティック上フリック（上保持＋攻撃ボタンで上攻撃が優先）<br>
 <b>必殺技：</b>✦＋スティック方向（上＝復帰・全キャラ攻撃兼用／横＝突進／下＝固有／無方向＝ニュートラル）<br>
@@ -417,28 +418,116 @@ feedEl=document.getElementById('feed'),koPopEl=document.getElementById('koPop');
 /* ---------- audio (tiny synth, no files) ---------- */
 var AC=null,soundOn=true;
 function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}} if(AC&&AC.state==='suspended')AC.resume(); return AC;}
-function beep(f,d,type,g,slide){ if(!soundOn)return; var a=ac(); if(!a)return; var o=a.createOscillator(),v=a.createGain(); o.type=type||'square'; o.frequency.value=f; if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),a.currentTime+d); v.gain.value=g||0.05; v.gain.exponentialRampToValueAtTime(0.001,a.currentTime+d); o.connect(v); v.connect(a.destination); o.start(); o.stop(a.currentTime+d);}
-function sHit(){beep(180,0.07,'square',0.05,-80);}
-function sSmash(){beep(90,0.16,'sawtooth',0.08,-40);}
-function sJump(){beep(420,0.09,'square',0.03,220);}
-function sKO(){beep(700,0.4,'sawtooth',0.07,-620); setTimeout(function(){beep(120,0.3,'square',0.06,-60);},60);}
-function sBoom(){beep(64,0.38,'sawtooth',0.1,-25); beep(42,0.42,'square',0.07,-8);}
-function sPick(){beep(880,0.1,'sine',0.05,300);}
-function sShoot(){beep(950,0.08,'square',0.04,-500);}
-function sChest(){beep(660,0.09,'sine',0.06,220); setTimeout(function(){beep(990,0.14,'sine',0.06,330);},80);}
-function sCrack(){beep(140,0.09,'sawtooth',0.06,-60); beep(90,0.12,'square',0.05,-30);}
-/* short filtered-noise "thock" layered under the hit beeps: gives impacts a
-   percussive body the pure tones lack. One shared noise buffer, created once. */
+/* ---------- SFX 素材: 電子ビープ（「ぴこん」的な正弦波ポップや矩形波）は
+   一切使わず、音の「素材」で組み立てる。
+   - 打撃: ノイズの破裂（アタックの鋭さ）＋低いサイン波の腹（重み）
+   - 空振り: バンドパスノイズの周波数スイープ（風切り）
+   - 爆発・KO: ローパスノイズの轟き＋超低音の腹
+   - ジャンプ・宝箱・拾う等もノイズと低い腹だけで作り、電子音感を残さない。 */
 var noiseBuf=null;
-function noiseHit(vol,dur,freq){
-  if(!soundOn)return; var a=ac(); if(!a)return;
-  if(!noiseBuf){ var len=Math.floor(a.sampleRate*0.2), b=a.createBuffer(1,len,a.sampleRate), d=b.getChannelData(0);
+function getNoise(a){
+  if(!noiseBuf){ var len=Math.floor(a.sampleRate*0.5), b=a.createBuffer(1,len,a.sampleRate), d=b.getChannelData(0);
     for(var i=0;i<len;i++) d[i]=Math.random()*2-1; noiseBuf=b; }
-  var src=a.createBufferSource(); src.buffer=noiseBuf;
-  var fl=a.createBiquadFilter(); fl.type='lowpass'; fl.frequency.value=freq||900;
-  var g=a.createGain(), t=a.currentTime;
-  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
-  src.connect(fl); fl.connect(g); g.connect(a.destination); src.start(t); src.stop(t+dur+0.02);
+  return noiseBuf;
+}
+/* フィルタ付きノイズバースト。opt: {q, delay} */
+function noiseBurst(type,f0,f1,dur,vol,opt){
+  if(!soundOn)return; var a=ac(); if(!a)return;
+  opt=opt||{};
+  var t=a.currentTime+(opt.delay||0);
+  var src=a.createBufferSource(); src.buffer=getNoise(a); src.loop=true;
+  src.playbackRate.value=0.9+Math.random()*0.2;
+  var fl=a.createBiquadFilter(); fl.type=type; fl.Q.value=opt.q||0.9;
+  fl.frequency.setValueAtTime(Math.max(30,f0),t);
+  fl.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  var g=a.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+0.006);
+  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  src.connect(fl); fl.connect(g); g.connect(a.destination);
+  src.start(t); src.stop(t+dur+0.05);
+}
+/* 低い「腹」の音: サイン波のピッチを急落させる、太鼓・腹パンの芯 */
+function thump(f0,f1,dur,vol,delay){
+  if(!soundOn)return; var a=ac(); if(!a)return; var t=a.currentTime+(delay||0);
+  var o=a.createOscillator(), g=a.createGain();
+  o.type='sine';
+  o.frequency.setValueAtTime(f0,t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(28,f1),t+dur);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+0.005);
+  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+dur+0.05);
+}
+/* damage() 側の追加レイヤー用: ローパスノイズの短いドスッ */
+function noiseHit(vol,dur,freq){
+  noiseBurst('lowpass',freq||900,Math.max(60,(freq||900)*0.45),dur,vol);
+}
+var hitAlt=false;
+/* 攻撃音の合格条件: コイン取得音・ポップ音に聞こえないこと。
+   高い帯域の破裂やピッチ上昇は攻撃音に使わない。ローパスノイズの破裂
+   （バシッ）と低いサンプ（ドスッ）だけで打撃の重みを出す。 */
+function sHit(){ /* 通常命中: 低い破裂＋重いサンプ */
+  hitAlt=!hitAlt;
+  noiseBurst('lowpass',hitAlt?1450:1200,220,0.10,0.27);
+  noiseBurst('bandpass',hitAlt?780:660,240,0.08,0.13,{q:0.9});
+  thump(148,40,0.15,0.34);
+}
+function sRapidHit(){ /* 連撃の1発: 小さくても低く、破裂＋サンプで統一 */
+  hitAlt=!hitAlt;
+  noiseBurst('lowpass',hitAlt?1650:1400,300,0.06,0.19);
+  thump(168,58,0.08,0.17);
+}
+var lastWhiffT=0;
+function sWhiff(big){ /* 空振り: 風切り（周波数が駆け上がるノイズ） */
+  var now=performance.now(); if(now-lastWhiffT<70)return; lastWhiffT=now;
+  noiseBurst('bandpass',big?480:680,big?2300:2600,big?0.16:0.11,big?0.10:0.065,{q:1.7});
+}
+function sWhiffNear(f,big){ if(f&&(f.isPlayer||!playerRef||Math.abs(f.x-playerRef.x)<430)) sWhiff(big); }
+function sSmash(){ /* スマッシュ: 大きな風切りから重い命中へ（命中部は低音のみ） */
+  noiseBurst('bandpass',420,1900,0.13,0.10,{q:1.4});
+  noiseBurst('lowpass',2100,260,0.17,0.26,{delay:0.02});
+  noiseBurst('bandpass',840,220,0.13,0.15,{q:0.8,delay:0.02});
+  thump(128,34,0.24,0.42,0.02);
+}
+function sJump(){ /* ジャンプ: 空気が抜ける軽い風音（ビープなし） */
+  noiseBurst('bandpass',520,1550,0.12,0.045,{q:1.2});
+}
+function sKO(){ /* KO: 重い爆発（轟き＋超低音の腹、二段） */
+  noiseBurst('lowpass',2600,110,0.55,0.34);
+  noiseBurst('bandpass',900,150,0.4,0.16,{q:0.7});
+  thump(112,30,0.5,0.36);
+  thump(72,26,0.6,0.24,0.07);
+}
+function sBoom(){ /* 爆発: ローパスノイズの轟き＋腹 */
+  noiseBurst('lowpass',2000,90,0.42,0.30);
+  noiseBurst('bandpass',700,140,0.3,0.12,{q:0.7});
+  thump(102,32,0.36,0.30);
+}
+function sPick(){ /* 拾う・使う・構える: 布と革のこすれ＋小さな腹 */
+  noiseBurst('bandpass',880,2100,0.08,0.07,{q:1.1});
+  thump(235,118,0.07,0.07);
+}
+function sShoot(){ /* 発射: 空気の破裂（高いピッ・ポップにしない） */
+  noiseBurst('bandpass',1750,480,0.09,0.11,{q:1.0});
+  noiseBurst('lowpass',1500,320,0.06,0.07);
+  thump(230,105,0.05,0.05);
+}
+function sChest(){ /* 宝箱: 木の軋みと重い蓋が開く音 */
+  noiseBurst('lowpass',900,280,0.12,0.14);
+  thump(142,58,0.14,0.16);
+  noiseBurst('bandpass',680,1650,0.13,0.08,{q:1.2,delay:0.09});
+  thump(185,82,0.12,0.10,0.09);
+}
+function sCrack(){ /* 壁のひび・破砕: 乾いた破砕ノイズの連なり */
+  noiseBurst('bandpass',2800,1150,0.05,0.16,{q:0.9});
+  noiseBurst('bandpass',2100,880,0.06,0.12,{q:0.9,delay:0.035});
+  noiseBurst('lowpass',1400,300,0.1,0.10,{delay:0.02});
+  thump(160,60,0.09,0.10);
+}
+function sStart(){ /* スタート合図: 太鼓のような一打＋空気の抜け */
+  thump(150,50,0.25,0.28);
+  noiseBurst('lowpass',1600,300,0.2,0.12);
 }
 
 /* ---------- BGM: original WebAudio loop in a Smash-style orchestral-rock
@@ -825,6 +914,7 @@ function makeFighter(i,isPlayer,typeIdx,L,c){
     x:sx, y:sy, px:sx, py:sy, vx:0, vy:0,
     face:Math.random()<0.5?-1:1, pct:0, jumps:T.airJumps, ground:true, plat:null,
     atkCd:0, smashCd:0, atkAnim:0, atkDir:'s', atkSmash:false, charging:false, chargeStart:0, chargeDir:'n', hurtT:0, invuln:1200, dead:false,
+    jabChain:0, jabChainT:0, rapid:false, rapidUntil:0, rapidTick:0, rapidAlt:false,
     tier:0, bestTier:0, level:1, chestsOpened:0, kills:0, dmgDealt:0, finalPlace:0,
     specCd:0, downCd:0, dodgeUntil:0, counterUntil:0, shieldUntil:0, shielding:false, upBUsed:false, slam:false, dashHitUntil:0,
     helpless:false, wallJumpUsed:false, spinEnd:0, spinT:0, spinDmg:3, spinFinal:false, shotCharging:false, shotChargeStart:0,
@@ -887,7 +977,7 @@ function startGame(){
   cd.classList.add('show'); num.textContent='スタート！';
   setTimeout(function(){ cd.classList.remove('show'); },900);
   feed('🏢 '+roomName(selectedRoom.L,selectedRoom.c)+' からスタート！宝箱を探そう');
-  ac(); beep(520,0.15,'sine',0.05,180);
+  ac(); sStart();
 }
 function feed(msg){
   var d=document.createElement('div'); d.textContent=msg;
@@ -1220,12 +1310,14 @@ function damage(attacker,victim,amount,dirX,power,sfx,vyMul){
   spawnHit(victim.x,victim.y-10,victim.color,sfx==='smash');
   texts.push({x:victim.x,y:victim.y-38,vy:-0.9,life:700,str:'+'+amount+'%',color:sfx==='smash'?'#ff5a4d':'#fff',size:sfx==='smash'?19:15});
   if(texts.length>14) texts.splice(0,texts.length-14);
-  /* hit feel: a brief freeze on contact (longer for smashes), a noise thock
-     under the beep, and a small shake on heavy hits. The extra juice is
+  /* hit feel: a brief freeze on contact (longer for smashes), an extra noise
+     thock under the impact, and a small shake on heavy hits. The extra juice is
      gated to fights near the player so off-screen bot brawls don't stutter
      or buzz the whole match. */
   var nearHit = victim.isPlayer || (attacker&&attacker.isPlayer) || !farFromPlayer(victim);
+  if(victim.rapid) endRapid(victim); /* 吹っ飛ばされたら連続攻撃は中断 */
   if(sfx==='smash'){ sSmash(); if(nearHit) noiseHit(0.16,0.14,700); shake=Math.max(shake,6); hitstop=Math.max(hitstop,55); cam.punch=Math.max(cam.punch,1.05); }
+  else if(sfx==='rapid'){ if(nearHit) hitstop=Math.max(hitstop,3); /* 音は doRapidHit 側で1発ずつ鳴らす */ }
   else { sHit();
     if(nearHit){ hitstop=Math.max(hitstop, Math.min(6+amount*0.9,20));
       if(amount>=9){ noiseHit(0.08,0.07,1100); shake=Math.max(shake,2.2); } }
@@ -1280,13 +1372,61 @@ function attackSegs(cx,cy,rx,ry,dmg,allowFloor){
   }
   if(bestS) segAttackHit(bestS,dmg);
 }
+/* ---------- 連続攻撃（百裂系）: 弱攻撃を連打すると3発目から移行し、
+   連打を続けている間だけ続く。その間はその場から移動できない。
+   連打が途切れる（約0.43秒入力なし）・吹っ飛ばされる・空中に出る・
+   シールドすると終了する。 ---------- */
+function startRapid(f){
+  f.rapid=true; f.rapidUntil=performance.now()+430; f.rapidTick=0; f.jabChain=3; f.atkCd=0; f.vx=0;
+  texts.push({x:f.x,y:f.y-58,vy:-0.7,life:750,str:'連続攻撃！',color:'#ffd54a',size:15});
+  if(f.isPlayer) feed('👊 連続攻撃！ 連打をやめるまで続く（その間は移動できない）');
+}
+function endRapid(f){ if(!f)return; f.rapid=false; f.jabChain=0; }
+function doRapidHit(f){
+  if(f.dead||!f.rapid)return;
+  f.atkAnim=110; f.atkSmash=false; f.atkDir='s';
+  var T=TIERS[f.tier];
+  if(T.shoot){
+    sRapidHit(); /* 速射系の連撃は発射音として1発ごとに鳴らす */
+    projectiles.push({x:f.x+f.face*20,y:f.y-12,vx:f.face*12.5,owner:f,life:700,dmg:2,kbp:0.3,color:'#ffe14d',r:4});
+    return;
+  }
+  if(f.tier===0 && f.ranged){
+    sRapidHit();
+    projectiles.push({x:f.x+f.face*20,y:f.y-12,vx:f.face*11.5,owner:f,life:650,dmg:1,kbp:0.25,color:'#67e8f9',r:4});
+    return;
+  }
+  var range=62+T.reach;
+  var rapidHitAny=false;
+  fighters.forEach(function(o){
+    if(o===f||o.dead)return;
+    var dx=o.x-(f.x+f.face*(range*0.55)), dy=Math.abs((o.y-10)-(f.y-10));
+    if(Math.abs(dx)<range*0.62+o.r*0.5 && dy<50+o.vr*0.3){
+      damage(f,o,1, o.x>=f.x?1:-1, 0.32, 'rapid'); /* 小ダメージ・吹っ飛び最小: 相手を連撃圏内に留める */
+      rapidHitAny=true;
+    }
+  });
+  if(rapidHitAny) sRapidHit(); else sWhiffNear(f); /* 命中は破裂音、空振りは風切り */
+  attackSegs(f.x+f.face*(range*0.55), f.y-10, range*0.62, 50, 2, false);
+  attackLockers(f.x+f.face*(range*0.55), f.y-10, range*0.62, 50, f.face, false, f, 1);
+  for(var pi=0;pi<2;pi++) particles.push({x:f.x+f.face*(range*0.7),y:f.y-12+rand(-13,13),vx:f.face*rand(1,2.2),vy:rand(-0.4,0.4),life:130,t:0,color:'#fff3b0',r:rand(4,7),kind:'spark'});
+}
 function doAttack(f,isSmash){
   if(f.dead||f.helpless)return;
   if(f.insideLocker && f.insideLocker.state!=='idle')return; /* trapped inside a moving locker */
+  if(f.rapid){ f.rapidUntil=performance.now()+430; return; } /* 連打の継続入力: 連続攻撃を延長するだけ */
   if(f.carrying){ if(isSmash)return; throwLocker(f); return; }
   if(isSmash){ doSmash(f,attackDirOf(f),1); return; }
   if(lockerGate(f))return;
   if(f.ground && performance.now()<(f.dashUntil||0)){ doDirectionalAttack(f); return; } /* bots' plain-attack path also becomes a dash attack */
+  /* 連打カウント: 地上の中立弱攻撃の入力を数え、3発目で連続攻撃へ。
+     クールダウン中の早押しも数えるので、速い連打でも確実に移行する */
+  if(f.ground){
+    var nowA=performance.now();
+    if(nowA-(f.jabChainT||0)>550) f.jabChain=0;
+    f.jabChain=(f.jabChain||0)+1; f.jabChainT=nowA;
+    if(f.jabChain>=3){ startRapid(f); return; }
+  }
   var T=TIERS[f.tier];
   if(f.atkCd>0)return; f.atkCd= T.shoot?300:((f.ranged&&f.tier===0)?330:270); f.atkAnim=140; f.atkSmash=false; f.atkDir='s';
   if(T.shoot){
@@ -1310,6 +1450,7 @@ function doAttack(f,isSmash){
   });
   attackSegs(f.x+f.face*(range*0.55), f.y-10, range*0.62, 50, 9, false); /* plain jab: walls only, never the floor */
   attackLockers(f.x+f.face*(range*0.55), f.y-10, range*0.62, 50, f.face, false, f, dmg);
+  if(!hitAny) sWhiffNear(f); /* 弱攻撃の空振りは風切り */
 }
 function meleeHit(f,opts){
   var range=opts.range||52, hitAny=false, T=TIERS[f.tier];
@@ -1327,6 +1468,7 @@ function meleeHit(f,opts){
   });
   attackSegs(cx,cy,rx,ry, opts.smash?26:(opts.dmg>=9?14:9), !!opts.floorHit); /* floors only when this swing is a down attack */
   attackLockers(cx,cy,rx,ry, opts.dirX!=null?opts.dirX:f.face, !!opts.smash||((opts.power||0)*(opts.mul||1))>=1.25, f, (opts.dmg+(opts.noTier?0:T.dmg))*(opts.mul||1));
+  if(!hitAny) sWhiffNear(f, !!opts.smash); /* 空振りは風切り（スマッシュは太く） */
   return hitAny;
 }
 function dirOf(f){
@@ -1351,6 +1493,7 @@ function chargeMul(f){
 /* Smash attacks: the stick direction picks up / side / down smash. */
 function doSmash(f,dir,cmul){
   if(f.dead||f.shielding||f.helpless)return;
+  if(f.rapid) endRapid(f); /* スマッシュ入力で連続攻撃を打ち切って移行 */
   if(f.carrying)return; /* carrying a locker: throw or drop only, no smash */
   if(f.insideLocker && f.insideLocker.state!=='idle')return;
   if(f.smashCd>0)return;
@@ -1381,6 +1524,7 @@ function smashUp(f,cm){
 function doDirectionalAttack(f){
   if(f.dead||f.shielding||f.helpless)return;
   if(f.insideLocker && f.insideLocker.state!=='idle')return; /* trapped inside a moving locker */
+  if(f.rapid){ f.rapidUntil=performance.now()+430; return; } /* 連続攻撃中は方向入力も攻撃もすべて連撃の継続扱い（移動・方向転換不可） */
   if(f.carrying){ throwLocker(f); return; }
   if(lockerGate(f))return;
   /* dash attack: attacking out of a ground dash becomes a lunging strike,
@@ -1395,6 +1539,7 @@ function doDirectionalAttack(f){
   }
   var d=dirOf(f);
   var dir= d.y<0?'u': d.y>0?'d': d.x!==0?'s':'n';
+  if(dir!=='n') f.jabChain=0; /* 方向攻撃は連打カウントをリセット（連続攻撃は中立弱攻撃の連打専用） */
   var reach=TIERS[f.tier].reach;
   if(!f.ground){
     if(f.atkCd>0)return; f.atkCd=330; f.atkAnim=170; f.atkSmash=false;
@@ -1420,10 +1565,18 @@ function doDirectionalAttack(f){
 function shoot(f,pr){ projectiles.push(pr); sShoot(); }
 /* カラクリ trait チャージショット */
 function canChargeShot(f){
-  return f && f.type===3 && !f.carrying && !f.insideLocker && !f.helpless && f.atkCd<=0 && attackDirOf(f)==='n' && (f.tier===0 || TIERS[f.tier].shoot);
+  return f && !f.rapid && f.type===3 && !f.carrying && !f.insideLocker && !f.helpless && f.atkCd<=0 && attackDirOf(f)==='n' && (f.tier===0 || TIERS[f.tier].shoot);
 }
 function fireChargedShot(f){
   var c=clamp((performance.now()-f.shotChargeStart)/900,0,1);
+  /* カラクリのクイックタップ（溜めなし連打）も弱攻撃の連打として数え、
+     3発目から連続攻撃（速射）に移行する。しっかり溜めた一発は対象外 */
+  if(f.ground && c<0.35){
+    var nowC=performance.now();
+    if(nowC-(f.jabChainT||0)>550) f.jabChain=0;
+    f.jabChain=(f.jabChain||0)+1; f.jabChainT=nowC;
+    if(f.jabChain>=3){ startRapid(f); return; }
+  }
   var T=TIERS[f.tier];
   f.atkCd= T.shoot?340:360; f.atkAnim=160; f.atkSmash=false; f.atkDir='s';
   if(T.shoot){
@@ -1436,6 +1589,7 @@ function fireChargedShot(f){
 }
 function doSpecial(f,dir){
   if(f.dead||f.shielding||f.helpless)return;
+  if(f.rapid) endRapid(f); /* 必殺技入力で連続攻撃を打ち切って移行 */
   if(f.carrying)return; /* carrying a locker: throw or drop only, no specials */
   if(f.insideLocker && f.insideLocker.state!=='idle')return;
   var now=performance.now();
@@ -1505,6 +1659,7 @@ function doSpecial(f,dir){
 }
 function doDodge(f){
   if(f.dead)return;
+  if(f.rapid) endRapid(f);
   var d=dirOf(f), dir=d.x!==0?d.x:-f.face;
   f.dodgeUntil=performance.now()+300; f.shielding=false;
   f.vx=dir*10.5; puff(f.x,f.y+6); sJump();
@@ -1520,11 +1675,12 @@ function noteDirTap(f,dir){
   if(now-last<300) startDash(f,dir);
 }
 function startDash(f,dir){
-  if(!f||f.dead||f.helpless||f.shielding||f.hidden)return;
+  if(!f||f.dead||f.helpless||f.shielding||f.hidden||f.rapid)return;
   f.dashDir=dir; f.face=dir; f.dashUntil=performance.now()+230;
 }
 function doJump(f){
   if(f.dead)return;
+  if(f.rapid)return; /* 連続攻撃中はジャンプもできない（その場で連撃のみ） */
   if(f.insideLocker && f.insideLocker.state!=='idle')return; /* trapped inside a moving locker */
   var jm=f.carrying?0.72:1; /* carrying a locker overhead: lower jumps */
   if(f.ground){ f.vy=-15.9*jm; f.ground=false; sJumpMini(f); }
@@ -1955,6 +2111,15 @@ function update(dtMs){
     if(!f.isPlayer && f.shieldUntil && performance.now()>f.shieldUntil) f.shielding=false;
     if(f.atkAnim>0)f.atkAnim-=dtMs; if(f.hurtT>0)f.hurtT-=dtMs;
     if(f.charging){ var cdir=attackDirOf(f); if(cdir!=='n') f.chargeDir=cdir; }
+    /* 連続攻撃: 連打が途切れた／吹っ飛ばされた／浮いた／シールドしたら終了。
+       続いている間は約95ms間隔で連撃を出し続ける */
+    if(f.rapid){
+      if(!f.ground || f.hurtT>0 || f.shielding || performance.now()>f.rapidUntil){ endRapid(f); }
+      else {
+        f.rapidTick-=dtMs;
+        if(f.rapidTick<=0){ f.rapidTick=95; doRapidHit(f); }
+      }
+    }
 
     if(!f.isPlayer && !(f.insideLocker && f.insideLocker.state!=='idle')) aiThink(f,dtSec);
     /* stick-up deferred jump (150ms grace, claimed by attack buttons) */
@@ -1975,7 +2140,7 @@ function update(dtMs){
     } else if(!f.hidden){
       /* hiding is instant: one down input by a locker is enough. The old
          200ms hold felt sluggish and got players caught mid-escape. */
-      if(f.ground && f.input.down && nearLocker && !f.shielding && !f.carrying){
+      if(f.ground && f.input.down && nearLocker && !f.shielding && !f.carrying && !f.rapid){
         f.hidden=true; f.hideT=0; f.vx=0; f.lockerWarned=false;
         nearLocker.occupant=f; f.insideLocker=nearLocker;
         syncToLocker(nearLocker,f); /* snap into the locker's centre the moment you hide */
@@ -2006,6 +2171,7 @@ function update(dtMs){
     var inp=f.input, sp=(f.isPlayer?3.9:3.55*diff)*f.spd;
     if(f.carrying) sp*=0.55; /* lugging a locker overhead: slower */
     if(f.hidden){ /* no movement while hidden */ }
+    else if(f.rapid){ f.vx*=Math.pow(0.22,dt); /* 連続攻撃中はその場に固定: 移動入力を受け付けない */ }
     else if(f.shielding){ f.vx*=Math.pow(0.45,dt); }
     else{
       if(inp.left){ f.vx-=0.9*dt; f.face=-1; }
@@ -2017,7 +2183,7 @@ function update(dtMs){
     var maxv=sp+1.4;
     if(f.hurtT<=0) f.vx=clamp(f.vx,-maxv,maxv);
     /* dash burst: overrides the normal speed cap while it lasts */
-    if(performance.now()<(f.dashUntil||0) && f.ground && f.hurtT<=0 && !f.hidden && !f.shielding) f.vx=f.dashDir*(sp*2.15);
+    if(performance.now()<(f.dashUntil||0) && f.ground && f.hurtT<=0 && !f.hidden && !f.shielding && !f.rapid) f.vx=f.dashDir*(sp*2.15);
     f.vy+= (inp.down&&!f.ground?1.35:0.62)*dt;
     if(f.vy> (inp.down?20:15)) f.vy=inp.down?20:15;
     f.px=f.x; f.py=f.y;
@@ -3747,6 +3913,7 @@ setElapsed:function(v){ elapsed=v;},
 player:function(){return playerRef;},
 lockers:function(){return lockers;}, gasRateFor:gasRateFor, projectiles:function(){return projectiles;}, bombs:function(){return bombs;},
 doAttack:doAttack, doDirectionalAttack:doDirectionalAttack, doSmash:doSmash, damage:damage, throwLocker:throwLocker,
+startRapid:startRapid, endRapid:endRapid, doRapidHit:doRapidHit,
 attackLockers:attackLockers, launchLocker:launchLocker,
 makePlayerAI:function(){ if(playerRef) playerRef.isPlayer=false;}
 };
