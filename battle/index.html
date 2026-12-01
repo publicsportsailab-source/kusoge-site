@@ -3802,6 +3802,7 @@ paused=!paused;
 document.getElementById('pauseOverlay').classList.toggle('hidden',!paused);
 document.getElementById('pauseBtn').textContent=paused?'▶':'⏸';
 if(bgm.gain) bgm.gain.gain.value=paused?0.1:((bgm.on&&soundOn)?0.4:0);
+if(!paused&&bgm.on) startBGM(); /* restart the scheduler if a leave-guard halted it */
 }
 document.getElementById('startBtn').addEventListener('click',startGame);
 document.getElementById('retryBtn').addEventListener('click',function(){ startGame();});
@@ -3894,7 +3895,39 @@ html+='<div><b>'+T.name+'（'+T.style+'）</b> ― '+T.persona+'<br>✦ ニュ�
 document.getElementById('charSpecials').innerHTML=html;
 document.getElementById('charSpecials2').innerHTML=html;
 })();
-document.addEventListener('visibilitychange',function(){ if(document.hidden&&state==='playing'&&!paused) togglePause();});
+/* ---------- leave guards: no game audio may outlive the game screen ----------
+   The catalog （図鑑） opens this game embedded and its 「図鑑に戻る」 only hides
+   the frame instead of unloading it, and a left-edge swipe restores this page
+   from the back/forward cache — in both cases the BGM scheduler (setInterval)
+   and the AudioContext kept running, so the music followed the player back to
+   the catalog and every swipe-back landed on a still-live, still-noisy match.
+   Every way this page can stop being the visible, focused screen now halts
+   ALL audio (scheduler stopped + context suspended) and auto-pauses a running
+   match, so each return lands on a silent pause screen the player resumes
+   deliberately. haltAudio is idempotent and safe before the first match. */
+function haltAudio(){
+stopBGM();
+if(AC&&AC.state==='running'){ try{ AC.suspend(); }catch(e){} }
+}
+function resumeAudio(){
+if(state==='playing'&&!paused&&bgm.on&&soundOn) startBGM(); /* startBGM -> ac() resumes the context */
+}
+document.addEventListener('visibilitychange',function(){
+if(document.hidden){ if(state==='playing'&&!paused) togglePause(); haltAudio(); }
+else resumeAudio();
+});
+window.addEventListener('pagehide',haltAudio);
+window.addEventListener('pageshow',function(e){ if(e.persisted){ if(state==='playing'&&!paused) togglePause(); haltAudio(); } });
+window.addEventListener('blur',function(){ if(state==='playing'&&!paused) togglePause(); haltAudio(); });
+if('IntersectionObserver' in window){
+try{
+new IntersectionObserver(function(entries){
+for(var i=0;i<entries.length;i++){
+if(!entries[i].isIntersecting){ if(state==='playing'&&!paused) togglePause(); haltAudio(); }
+}
+},{threshold:0}).observe(document.body);
+}catch(e){}
+}
 
 /* ---------- test hook (only with?test=1; used by the Node verification harness) ---------- */
 try{
