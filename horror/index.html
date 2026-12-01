@@ -308,6 +308,8 @@
           <span class="chip" id="chipGatekey">鉄門の鍵</span>
           <span class="chip" id="chipFuse">ヒューズ</span>
           <span class="chip" id="chipCarkey">車の鍵</span>
+          <span class="chip" id="chipPen">ボールペン</span>
+          <span class="chip" id="chipRope">ロープ</span>
         </div>
         <div id="topRight">
           <span id="timer">0:00</span>
@@ -351,7 +353,7 @@
           <button class="bigbtn" id="btnResume" type="button">つづける</button>
           <button class="pmSub" id="btnPauseMap" type="button">マップを見る</button>
           <button class="pmSub" id="btnToTitle" type="button">タイトルに戻る</button>
-          <a class="pmSub" href="https://kusoge-site.public-sports-ai-lab.workers.dev/" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;">図鑑に戻る</a>
+          <a class="pmSub zukanLink" href="https://kusoge-site.public-sports-ai-lab.workers.dev/" style="text-decoration:none;text-align:center;">図鑑に戻る</a>
         </div>
       </div>
       <div id="mapMenu">
@@ -563,6 +565,33 @@
       {f:3, x:35.75, z:0.8,  t:'locker',  name:'ホールのロッカー'}
     ];
 
+    /* ---------- the hidden rooftop route ----------
+       Above the top floor sits the ROOFTOP, logical floor ROOF_F:
+       not a storey of rooms but an open slab with a railed edge,
+       reached only by a ladder behind a hidden door in the 4F
+       hall's WEST storage nook. The door's lock is a pinhole in
+       the panel — a ballpoint pen (fixed in the 3rd-floor study's
+       desk drawer) is the key. Once opened it stays open, for her
+       AND for him. The hall-end dead spaces on every floor are
+       storage nooks (納戸) with a searchable shelf: the rope for
+       the rooftop descent hides in exactly one of the eight each
+       game, the rest hold small supplies or nothing. On the roof
+       he changes his hunt: he takes distance and CHARGES, and the
+       broken stretch of the north fence (BROKEN_X1..BROKEN_X2) is
+       where a sidestepped charge carries him over the edge. */
+    var ROOF_F=FLOORS;                 // logical floor index of the rooftop (4)
+    var HATCH_X=1.15;                  // the ladder / hatch x, in the 4F hall's west nook
+    var BROKEN_X1=24, BROKEN_X2=30;    // the broken stretch of the roof's north fence
+    var ROPE_SPOT={x:49.9, z:1.35};    // the rope anchor at the roof's north-east corner
+    var STORAGE_DEFS=[
+      {f:0,x:2.35,z:0.75,boxes:3.9},{f:0,x:49.65,z:0.75,boxes:48.1},
+      {f:1,x:2.35,z:0.75,boxes:3.9},{f:1,x:49.65,z:0.75,boxes:48.1},
+      {f:2,x:2.35,z:0.75,boxes:3.9},{f:2,x:49.65,z:0.75,boxes:48.1},
+      {f:3,x:3.5, z:0.75,boxes:null},{f:3,x:49.65,z:0.75,boxes:48.1}
+    ];
+    var ITEM_NAMES={light:'懐中電灯',key:'真鍮の鍵',gatekey:'鉄門の鍵',fuse:'ヒューズ',carkey:'車の鍵',
+                    pen:'ボールペン',rope:'ロープ',drink:'栄養ドリンク',battery:'電池'};
+
     /* ---------- game state ---------- */
     var G=null;
     function newGame(){
@@ -572,7 +601,13 @@
           if(p.s){ var pp=propPos(rd,p); points.push({f:rd.f, x:pp.x, z:pp.z, room:rd.name, type:p.t, searched:false, item:null, locked:false, ambush:false, ambushDone:false, vase:false}); }
         });
       });
-      var idxs=points.map(function(_,i){return i;});
+      /* the ballpoint pen is NOT part of the shuffle: it always
+         waits in the desk of the 3rd-floor study (書斎) — the one
+         fixed point of the hidden rooftop route */
+      var penPt=null;
+      points.forEach(function(pt){ if(pt.room==='書斎'&&pt.type==='desk') penPt=pt; });
+      if(penPt) penPt.item='pen';
+      var idxs=points.map(function(_,i){return i;}).filter(function(i){return points[i]!==penPt;});
       for(var i=idxs.length-1;i>0;i--){var j=(rng()*i+1)|0; var tmp=idxs[i];idxs[i]=idxs[j];idxs[j]=tmp;}
       var safePt=points[idxs[0]];
       safePt.locked=true;
@@ -584,6 +619,19 @@
         var vc=points[idxs[vi]];
         if(!vc.item&&!vc.locked&&!vc.ambush){ vc.vase=true; break; }
       }
+      /* the eight storage-nook shelves: the rope hides in exactly
+         one of them (rolled fresh each game); the others hold a
+         small supply more often than not, so a wrong nook is
+         rarely a wasted trip. Storage points never host the safe,
+         an ambush or the vase — those rolls above only ever saw
+         the room points. */
+      var storagePts=[];
+      STORAGE_DEFS.forEach(function(sd){
+        var sp={f:sd.f, x:sd.x, z:sd.z, room:'納戸', type:'shelf', searched:false, item:null, locked:false, ambush:false, ambushDone:false, vase:false, storage:true};
+        points.push(sp); storagePts.push(sp);
+      });
+      pick(storagePts).item='rope';
+      storagePts.forEach(function(sp){ if(!sp.item&&rng()<0.6) sp.item=pick(['drink','battery']); });
       var hideSpots=[];
       ROOM_DEFS.forEach(function(rd){ rd.props.forEach(function(pr){ if(pr.hide){ var pp=propPos(rd,pr); hideSpots.push({f:rd.f, x:pp.x, z:pp.z, name:pr.hide, t:pr.t}); } }); });
       HALL_HIDES.forEach(function(hh){ hideSpots.push({f:hh.f, x:hh.x, z:hh.z, name:hh.name, t:hh.t}); });
@@ -601,7 +649,7 @@
         points:points, totalPoints:points.length, searchedCount:0,
         safePoint:safePt, ambushRoom:ambushRoom, ambushRoomDone:false,
         killerHide:killerHideSpot, killerHideDone:false,
-        got:{light:false,key:false,gatekey:false,fuse:false,carkey:false}, fuseInstalled:false, lightOn:false,
+        got:{light:false,key:false,gatekey:false,fuse:false,carkey:false,pen:false,rope:false}, fuseInstalled:false, lightOn:false,
         player:{x:6.5, z:HALL_D+5.1, f:3, y:floorY(3), gy:floorY(3), yaw:0, pitch:0, moving:false, dashing:false, hidden:null, hideSeen:false,
                 stamina:100, exhausted:false, searchT:0, searchPoint:null, walkPh:0, stairCD:0, dead:false,
                 safeT:0, entering:null, hideYaw:Math.PI, stair:null, stairY:0},
@@ -610,14 +658,15 @@
                 lastSeenX:0, lastSeenZ:HALL_D+ROOM_D/2, lastSeenF:0, loseT:0, stateT:0, wanderPts:[], wanderI:0, pauseT:0,
                 snipPh:0, walkPh:0, leaveT:0, appearT:-99,
                 silent:false, silentT:0, nextSilent:rr(10,18), fallen:false,
-                snipHoldT:0, silenceMuteSnip:false},
+                snipHoldT:0, silenceMuteSnip:false, charge:null, chargeCD:0, fallT:-1, fallLanded:false},
         lastContactT:-99, killerKnownT:-99,
         grace:12, spawnDone:false,
         fade:0, flash:0,
         bannerT:0, discover:0, result:null,
         invest:null, leakAlert:false, hintShown:{locker:false,bed:false,curtain:false,pillar:false}, hintT:0, snipAudibleT:-99,
         discoveries:0, escapes:0, struggleCount:0, struggle:null,
-        milestoneDone:false, lastItemAmbush:-99, lastRoom:''
+        milestoneDone:false, lastItemAmbush:-99, lastRoom:'',
+        roofOpen:false, battBoost:false, chargeHintShown:false
       };
     }
 
@@ -625,6 +674,7 @@
     var AC=null, master=null, droneNodes=null, chaseGain=null, muted=false;
     var rainGain=null, titleGain=null;
     function initAudio(){
+      if(AC&&AC.state==='closed'){ AC=null; master=null; chaseGain=null; rainGain=null; titleGain=null; droneNodes=null; }
       if(AC) { if(AC.state==='suspended') AC.resume(); return; }
       try{
         AC=new (window.AudioContext||window.webkitAudioContext)();
@@ -673,6 +723,44 @@
         titleGain=AC.createGain(); titleGain.gain.value=0; titleGain.connect(master);
       }catch(e){ AC=null; }
     }
+    /* ---------- leaving the game must silence it, completely ----------
+       The rain wash, the chase drone and the title piano are
+       infinite WebAudio sources: they only ever stop when the
+       AudioContext itself stops. The old 「図鑑に戻る」 links opened
+       the catalogue with target="_blank", so this page stayed
+       alive behind it and its sound kept playing over the
+       catalogue — and every press stacked another view, so an
+       edge swipe back could be repeated through them all. The
+       links are same-tab now (this page really unloads), and as
+       a second line of defence every exit path silences the
+       audio FIRST: clicking a catalogue link, the page being
+       hidden or frozen, and pagehide / beforeunload. stopAllAudio
+       closes the context outright and nulls the handles, so all
+       the play* helpers (which check !AC) go quiet too, and a
+       page restored from the back-forward cache stays silent
+       until the player's next tap rebuilds the context through
+       the usual initAudio() pointerdown path. */
+    function stopAllAudio(){
+      if(!AC) return;
+      var ac=AC;
+      AC=null; master=null; chaseGain=null; rainGain=null; titleGain=null; droneNodes=null;
+      try{ var p=ac.close(); if(p&&p.catch) p.catch(function(){}); }
+      catch(e){ try{ ac.suspend(); }catch(e2){} }
+    }
+    function suspendAudio(){
+      if(AC&&AC.state==='running'){ try{ AC.suspend(); }catch(e){} }
+    }
+    document.addEventListener('click',function(e){
+      var t=e.target;
+      var a=(t&&t.closest)?t.closest('a.zukanLink'):null;
+      if(a) stopAllAudio();
+    },true);
+    window.addEventListener('pagehide',stopAllAudio);
+    window.addEventListener('beforeunload',stopAllAudio);
+    document.addEventListener('visibilitychange',function(){
+      if(document.hidden) suspendAudio();
+    });
+    document.addEventListener('freeze',suspendAudio);
     var _nbCache={};
     function noiseBuffer(sec){ if(_nbCache[sec]) return _nbCache[sec]; var b=AC.createBuffer(1,AC.sampleRate*sec,AC.sampleRate), d=b.getChannelData(0);
       for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1; _nbCache[sec]=b; return b; }
@@ -901,7 +989,7 @@
         elPause=document.getElementById('pauseMenu'), elMap=document.getElementById('mapMenu'),
         elMapBox=document.getElementById('mapBox'), elMapTabs=document.getElementById('mapTabs'),
         elMapCap=document.getElementById('mapCap');
-    var chips={light:document.getElementById('chipLight'),key:document.getElementById('chipKey'),gatekey:document.getElementById('chipGatekey'),fuse:document.getElementById('chipFuse'),carkey:document.getElementById('chipCarkey')};
+    var chips={light:document.getElementById('chipLight'),key:document.getElementById('chipKey'),gatekey:document.getElementById('chipGatekey'),fuse:document.getElementById('chipFuse'),carkey:document.getElementById('chipCarkey'),pen:document.getElementById('chipPen'),rope:document.getElementById('chipRope')};
     var CW=0,CH=0;
 
     var ROTATED=false;
@@ -1129,7 +1217,7 @@
       clearInputs();
       newGame();
       stage.classList.add('menu');
-      chips.light.className='chip'; chips.key.className='chip'; chips.gatekey.className='chip'; chips.fuse.className='chip'; chips.carkey.className='chip';
+      chips.light.className='chip'; chips.key.className='chip'; chips.gatekey.className='chip'; chips.fuse.className='chip'; chips.carkey.className='chip'; chips.pen.className='chip'; chips.rope.className='chip';
       chips.fuse.textContent='ヒューズ';
       elPanic.style.display='none';
       btnView.textContent='視点：一人称';
@@ -1144,6 +1232,7 @@
       if(torchMesh) torchMesh.visible=false;
       if(killerGroup) killerGroup.visible=false;
       if(breakerLampMesh) breakerLampMesh.material=new THREE.MeshBasicMaterial({color:0xe0574a});
+      if(hiddenDoorGroup) hiddenDoorGroup.rotation.y=0;
       G.points.forEach(function(pt){
         var key=pointKey(pt.f,pt.x);
         if(glintSprites[key]){ glintSprites[key].userData.on=true; glintSprites[key].visible=true; }
@@ -1177,10 +1266,51 @@
     var mapOpen=false, mapFromPause=false, mapFloor=3;
     function mapLocName(){
       var p=G.player;
-      if(p.z<HALL_D) return nearStair(p.x,p.z)?'階段ホール':'ホール';
+      if(p.f===ROOF_F) return '屋上';
+      if(p.z<HALL_D){
+        if(p.x<4.8||p.x>W3-4.8) return '納戸';
+        return nearStair(p.x,p.z)?'階段ホール':'ホール';
+      }
       return ROOM_DEFS[roomIdx(p.f,roomOfX(p.x))].name;
     }
+    /* the rooftop plan: the open slab, the hatch, the chimneys,
+       the broken stretch of the north fence and the rope anchor */
+    function buildRoofMapSVG(){
+      var S=10, W=W3*S, H=DEPTH*S;
+      var p=G.player, onHerFloor=(p.f===ROOF_F);
+      var out='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="屋上の見取り図">';
+      out+='<rect x="1" y="1" width="'+(W-2)+'" height="'+(H-2)+'" fill="#0b0e18" stroke="rgba(220,210,180,.45)" stroke-width="2"/>';
+      out+='<rect x="6" y="6" width="'+(W-12)+'" height="'+(H-12)+'" fill="rgba(96,110,150,.14)" stroke="rgba(160,180,220,.35)" stroke-width="1.5"/>';
+      // the broken stretch of the north fence
+      out+='<rect x="'+(BROKEN_X1*S)+'" y="2" width="'+((BROKEN_X2-BROKEN_X1)*S)+'" height="7" fill="rgba(255,110,95,.55)"/>';
+      out+='<text x="'+(((BROKEN_X1+BROKEN_X2)/2)*S)+'" y="24" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f0a49c">壊れた柵</text>';
+      // chimneys
+      [[14,4.5],[38,11.5]].forEach(function(ch2){
+        out+='<rect x="'+((ch2[0]-0.65)*S)+'" y="'+((ch2[1]-0.65)*S)+'" width="'+(1.3*S)+'" height="'+(1.3*S)+'" fill="rgba(255,255,255,.07)" stroke="rgba(220,210,180,.3)"/>';
+        out+='<text x="'+(ch2[0]*S)+'" y="'+(ch2[1]*S+3)+'" text-anchor="middle" font-size="9" fill="rgba(207,201,186,.7)">煙突</text>';
+      });
+      out+='<rect x="'+(29.5*S)+'" y="'+(2.9*S)+'" width="'+(2*S)+'" height="'+(1*S)+'" fill="rgba(255,255,255,.07)" stroke="rgba(220,210,180,.3)"/>';
+      // the hatch + ladder
+      out+='<rect x="'+((HATCH_X-0.8)*S)+'" y="'+(0.35*S)+'" width="'+(1.6*S)+'" height="'+(1.4*S)+'" fill="rgba(255,217,138,.16)" stroke="rgba(255,217,138,.55)"/>';
+      out+='<text x="'+(HATCH_X*S)+'" y="'+(2.6*S)+'" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffe9b0">梯子</text>';
+      // the rope anchor
+      out+='<circle cx="'+(ROPE_SPOT.x*S)+'" cy="'+(ROPE_SPOT.z*S)+'" r="5" fill="none" stroke="rgba(255,217,138,.8)" stroke-width="2"/>';
+      out+='<text x="'+(ROPE_SPOT.x*S)+'" y="'+((ROPE_SPOT.z+2.6)*S)+'" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffe9b0">ロープ降下</text>';
+      out+='<text x="'+(W/2)+'" y="'+(H/2+5)+'" text-anchor="middle" font-size="15" font-weight="700" letter-spacing="8" fill="rgba(207,201,186,.5)">屋上</text>';
+      out+='<text x="'+(W-8)+'" y="16" text-anchor="end" font-size="10" fill="rgba(207,201,186,.6)">北 ↑</text>';
+      if(onHerFloor){
+        var fw=pFwd(), ang=Math.atan2(fw.z,fw.x)*180/Math.PI;
+        out+='<g transform="translate('+(p.x*S)+' '+(p.z*S)+') rotate('+ang.toFixed(1)+')">';
+        out+='<path d="M10,0 L-7,-6 L-7,6 Z" fill="rgba(255,217,138,.9)"/>';
+        out+='<circle r="3.4" fill="#ffe9b0" stroke="#20180a" stroke-width="1.4"/></g>';
+        var labEnd=p.x>W3-9;
+        out+='<text x="'+(p.x*S+(labEnd?-13:13))+'" y="'+(p.z*S+3)+'" text-anchor="'+(labEnd?'end':'start')+'" font-size="9.5" font-weight="700" fill="#ffe9b0">あなた</text>';
+      }
+      out+='</svg>';
+      return out;
+    }
     function buildMapSVG(f){
+      if(f===ROOF_F) return buildRoofMapSVG();
       var S=10, W=W3*S, H=DEPTH*S, hallH=HALL_D*S;
       var p=G.player, onHerFloor=(f===p.f);
       var herRoom=(onHerFloor&&p.z>=HALL_D)?roomOfX(p.x):-1;
@@ -1190,6 +1320,14 @@
       out+='<rect x="1" y="1" width="'+(W-2)+'" height="'+(H-2)+'" fill="#0a0c15" stroke="rgba(220,210,180,.45)" stroke-width="2"/>';
       // the hall band (north strip), lit gold when she stands in it
       out+='<rect x="2" y="2" width="'+(W-4)+'" height="'+(hallH-2)+'" fill="'+(herHall?'rgba(255,217,138,.20)':'rgba(96,110,150,.20)')+'"/>';
+      // the storage nooks at both ends of the hall, past the end
+      // stair bays — labelled for what they are
+      var herNook=(onHerFloor&&p.z<HALL_D&&(p.x<4.8||p.x>W3-4.8));
+      [[2,4.74*S-2],[47.26*S,W-2-47.26*S]].forEach(function(nk){
+        out+='<rect x="'+nk[0]+'" y="2" width="'+nk[1]+'" height="'+(hallH-2)+'" fill="rgba(140,120,80,.16)" stroke="rgba(220,210,180,.3)" stroke-width="1"/>';
+      });
+      out+='<text x="'+(2.37*S)+'" y="'+(hallH/2+4)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+(herNook&&p.x<W3/2?'#ffe9b0':'rgba(207,201,186,.75)')+'">納戸</text>';
+      out+='<text x="'+(49.63*S)+'" y="'+(hallH/2+4)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+(herNook&&p.x>=W3/2?'#ffe9b0':'rgba(207,201,186,.75)')+'">納戸</text>';
       // the private rooms, each with its own door in the hall wall
       ROOM_DEFS.forEach(function(rd){
         if(rd.f!==f) return;
@@ -1229,6 +1367,7 @@
     function drawMap(){
       elMapBox.innerHTML=buildMapSVG(mapFloor);
       var tabs='';
+      tabs+='<button class="mapTab'+(mapFloor===ROOF_F?' on':'')+'" type="button" data-f="'+ROOF_F+'">屋上'+(G&&G.player.f===ROOF_F?'<span class="here">現在</span>':'')+'</button>';
       for(var f=FLOORS-1;f>=0;f--){
         tabs+='<button class="mapTab'+(f===mapFloor?' on':'')+'" type="button" data-f="'+f+'">'+(f+1)+'階'+(G&&f===G.player.f?'<span class="here">現在</span>':'')+'</button>';
       }
@@ -1237,7 +1376,7 @@
       for(var i=0;i<tabBtns.length;i++){
         tabBtns[i].addEventListener('click',function(){ mapFloor=parseInt(this.getAttribute('data-f'),10); drawMap(); });
       }
-      elMapCap.innerHTML='現在地：'+(G.player.f+1)+'階 ・ '+mapLocName()+
+      elMapCap.innerHTML='現在地：'+(G.player.f===ROOF_F?'屋上':(G.player.f+1)+'階 ・ '+mapLocName())+
         '<span class="sub2">開いている間、館の時間は止まっています</span>';
     }
     function openMap(fromPause){
@@ -1289,17 +1428,22 @@
       if(k.f!==p.f) return false;
       var dx=p.x-k.x, dz=p.z-k.z, d=Math.sqrt(dx*dx+dz*dz);
       if(d>9.5) return false;
-      var c1=roomOfX(k.x), c2=roomOfX(p.x);
-      var kHall=k.z<HALL_D-0.2, pHall=p.z<HALL_D-0.2;
-      if(!kHall&&!pHall&&c1!==c2) return false;   // the dividers are solid: no sight between two rooms
-      if(kHall!==pHall){
-        // sight between the hall and a room passes only through
-        // that room's door: both must be lined up with the door
-        // gap, and the one inside must be near it
-        var rc=kHall?c2:c1, dx2=doorX(rc);
-        var roomSide=kHall?p:k, hallSide=kHall?k:p;
-        if(Math.abs(roomSide.x-dx2)>1.7||Math.abs(hallSide.x-dx2)>1.7) return false;
-        if(roomSide.z>HALL_D+1.7) return false;
+      if(p.f!==ROOF_F){
+        // indoors, sight obeys the plan: solid dividers between
+        // rooms, and hall<->room sight only through a door gap.
+        // The rooftop is open air — none of this applies up there.
+        var c1=roomOfX(k.x), c2=roomOfX(p.x);
+        var kHall=k.z<HALL_D-0.2, pHall=p.z<HALL_D-0.2;
+        if(!kHall&&!pHall&&c1!==c2) return false;   // the dividers are solid: no sight between two rooms
+        if(kHall!==pHall){
+          // sight between the hall and a room passes only through
+          // that room's door: both must be lined up with the door
+          // gap, and the one inside must be near it
+          var rc=kHall?c2:c1, dx2=doorX(rc);
+          var roomSide=kHall?p:k, hallSide=kHall?k:p;
+          if(Math.abs(roomSide.x-dx2)>1.7||Math.abs(hallSide.x-dx2)>1.7) return false;
+          if(roomSide.z>HALL_D+1.7) return false;
+        }
       }
       // facing: his forward is (sin face, cos face) in xz
       if(d>2.0){
@@ -1388,6 +1532,8 @@
     var killerGroup=null, kParts=null;
     var playerGroup=null, pParts=null;
     var glintSprites={}, donePlanes={}, vaseGroup=null, vaseBroken=null;
+    var rainPts=null, rainGeo=null, rainSpd=[]; var RAIN_N=420;
+    var hiddenDoorGroup=null;
     var colliders=[];   // per floor: [{x1,z1,x2,z2}]
     var wallBoxes=[];   // per floor: the STRUCTURAL walls only (room
                         // dividers, the hall wall, the stair-bay side
@@ -2757,10 +2903,175 @@
           var hcol=PROP_COLLIDERS[hh.t];
           if(hcol) colliders[f].push({x1:hh.x-hcol[0],z1:hh.z-hcol[1],x2:hh.x+hcol[0],z2:hh.z+hcol[1]});
         });
+        // the storage nooks (納戸) at both ends of the hall: a
+        // searchable shelf and a stack of boxes standing in the
+        // dead space beyond the end stair bays. Their colliders
+        // land before the navmesh build below, like the hall
+        // hiding furniture's do.
+        STORAGE_DEFS.forEach(function(sd){
+          if(sd.f!==f) return;
+          var smesh=makePropMesh('shelf');
+          smesh.position.set(sd.x,fy,sd.z);
+          floorGroups[f].add(smesh);
+          propGroups[f].push(smesh);
+          var scolB=PROP_COLLIDERS.shelf;
+          smesh.add(makeBlob(scolB[0]*2+0.55, scolB[1]*2+0.55));
+          colliders[f].push({x1:sd.x-scolB[0],z1:sd.z-scolB[1],x2:sd.x+scolB[0],z2:sd.z+scolB[1]});
+          if(sd.boxes){
+            var bmesh=makePropMesh('boxes');
+            bmesh.position.set(sd.boxes,fy,0.85);
+            floorGroups[f].add(bmesh);
+            propGroups[f].push(bmesh);
+            var bcolB=PROP_COLLIDERS.boxes;
+            bmesh.add(makeBlob(bcolB[0]*2+0.55, bcolB[1]*2+0.55));
+            colliders[f].push({x1:sd.boxes-bcolB[0],z1:0.85-bcolB[1],x2:sd.boxes+bcolB[0],z2:0.85+bcolB[1]});
+          }
+          var skey=pointKey(f,sd.x);
+          var ssm=new THREE.Sprite(new THREE.SpriteMaterial({map:glintTex,transparent:true,depthWrite:false,opacity:0.5,color:0xe8c887}));
+          ssm.position.set(sd.x,fy+1.75,sd.z+0.55); ssm.scale.set(0.38,0.38,1); ssm.userData.on=true;
+          floorGroups[f].add(ssm); glintSprites[skey]=ssm;
+          var sdp=new THREE.Mesh(new THREE.PlaneGeometry(0.34,0.34),
+            new THREE.MeshBasicMaterial({map:doneTex,transparent:true,depthWrite:false}));
+          sdp.position.set(sd.x,fy+1.45,sd.z+0.62); sdp.visible=false;
+          floorGroups[f].add(sdp); donePlanes[skey]=sdp;
+        });
         // everything static receives the flashlight's shadows;
         // casting is switched per floor by setShadowCasters
         floorGroups[f].traverse(function(o){ if(o.isMesh) o.receiveShadow=true; });
       }
+      /* ---------- the hidden door + ladder (4F hall, west nook) ----------
+         A tall flush panel in the north wall, a pinhole at hand
+         height, and the ladder behind it climbing to a hatch in
+         the ceiling. The panel is a group hinged at its west
+         edge; opening the route swings it aside for good. */
+      var fy3=floorY(FLOORS-1), g3=floorGroups[FLOORS-1];
+      buildParent=g3;
+      var ladderC=0x4c4238;
+      [-0.3,0.3].forEach(function(off){ box(0.07,4.95,0.07,ladderC,HATCH_X+off,fy3+2.5,0.30); });
+      for(var rg2=0;rg2<15;rg2++) box(0.62,0.05,0.05,ladderC,HATCH_X,fy3+0.35+rg2*0.32,0.30);
+      colliders[FLOORS-1].push({x1:HATCH_X-0.42,z1:0.05,x2:HATCH_X+0.42,z2:0.52});
+      // the hatch mouth in the 4F ceiling, over the ladder
+      var hatchDark=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.1), new THREE.MeshBasicMaterial({color:0x060607}));
+      hatchDark.rotation.x=Math.PI/2; hatchDark.position.set(HATCH_X,fy3+FLOOR_H-0.29,0.8); g3.add(hatchDark);
+      hiddenDoorGroup=new THREE.Group();
+      hiddenDoorGroup.position.set(HATCH_X-0.55,fy3,0.46);
+      var panel=new THREE.Mesh(boxGeo(1.1,4.6,0.07), texMat(0x4a3b2c,'wood',1,2));
+      panel.position.set(0.55,2.3,0); hiddenDoorGroup.add(panel);
+      var panelIn=new THREE.Mesh(boxGeo(0.86,4.1,0.02), mat(0x3c2d1f));
+      panelIn.position.set(0.55,2.28,0.05); hiddenDoorGroup.add(panelIn);
+      var holeDot=new THREE.Mesh(new THREE.CircleGeometry(0.028,10), new THREE.MeshBasicMaterial({color:0x000000}));
+      holeDot.position.set(0.55,1.5,0.065); hiddenDoorGroup.add(holeDot);
+      g3.add(hiddenDoorGroup);
+      /* ---------- the rooftop (floor ROOF_F) ----------
+         An open slab above the 4F ceiling: a railed perimeter
+         with one broken stretch on the north edge, two chimneys,
+         a vent box, the hatch the ladder climbs to, and the rope
+         anchor at the north-east corner. Rain falls here and
+         nowhere else in the house. Its colliders feed his
+         navmesh like any other floor's (buildNavMeshes below
+         includes ROOF_F). */
+      var roofGroup=new THREE.Group(); scene.add(roofGroup);
+      floorGroups[ROOF_F]=roofGroup; propGroups[ROOF_F]=[];
+      colliders[ROOF_F]=[]; wallBoxes[ROOF_F]=[];
+      buildParent=roofGroup;
+      var ry=floorY(ROOF_F);
+      boxM(W3,0.18,DEPTH,new THREE.MeshStandardMaterial({color:0x3b4048,map:texClone('wood',17,6),roughness:0.92,metalness:0.05}),W3/2,ry-0.09,DEPTH/2);
+      // rain-dark puddles on the slab
+      [[9,5.5,1.5],[20,12.5,1.1],[33,6.5,1.8],[44,13.5,1.2],[26,3.4,0.9]].forEach(function(pd){
+        var pm=new THREE.Mesh(new THREE.CircleGeometry(pd[2],18), new THREE.MeshBasicMaterial({color:0x141d2c,transparent:true,opacity:0.8}));
+        pm.rotation.x=-Math.PI/2; pm.position.set(pd[0],ry+0.012,pd[1]); roofGroup.add(pm);
+      });
+      // parapet (a low wall at the very edge) + railing posts
+      var parapetC=0x2e3138, railC2=0x454b55;
+      box(W3,0.42,0.24,parapetC,W3/2,ry+0.21,0.42);
+      box(W3,0.42,0.24,parapetC,W3/2,ry+0.21,DEPTH-0.42);
+      box(0.24,0.42,DEPTH,parapetC,0.42,ry+0.21,DEPTH/2);
+      box(0.24,0.42,DEPTH,parapetC,W3-0.42,ry+0.21,DEPTH/2);
+      function fencePostsX(z,x1,x2,tiltBroken){
+        var n=Math.max(2,Math.round((x2-x1)/1.3));
+        for(var i=0;i<=n;i++){
+          var px=x1+(x2-x1)*i/n;
+          var post=box(0.09,1.02,0.09,railC2,px,ry+0.71,z);
+          if(tiltBroken&&px>BROKEN_X1&&px<BROKEN_X2) post.rotation.z=(i%2? -0.22:0.18);
+        }
+      }
+      function fencePostsZ(x,z1,z2){
+        var n=Math.max(2,Math.round((z2-z1)/1.3));
+        for(var i=0;i<=n;i++) box(0.09,1.02,0.09,railC2,x,ry+0.71,z1+(z2-z1)*i/n);
+      }
+      fencePostsX(0.45,0.4,W3-0.4,true);
+      fencePostsX(DEPTH-0.45,0.4,W3-0.4,false);
+      fencePostsZ(0.45,0.4,DEPTH-0.4);
+      fencePostsZ(W3-0.45,0.4,DEPTH-0.4);
+      // rails: top + middle on every run — the north run's middle
+      // stretch is the broken one: its top rail sags and its
+      // middle rail hangs in two snapped pieces
+      function railX(z,x1,x2,y){ box(x2-x1,0.06,0.06,railC2,(x1+x2)/2,ry+y,z); }
+      function railZ(x,z1,z2,y){ box(0.06,0.06,z2-z1,railC2,x,ry+y,(z1+z2)/2); }
+      railX(0.45,0.4,BROKEN_X1,1.16); railX(0.45,0.4,BROKEN_X1,0.78);
+      railX(0.45,BROKEN_X2,W3-0.4,1.16); railX(0.45,BROKEN_X2,W3-0.4,0.78);
+      var sagRail=box(BROKEN_X2-BROKEN_X1+0.7,0.06,0.06,railC2,(BROKEN_X1+BROKEN_X2)/2,ry+1.04,0.45); sagRail.rotation.z=0.055;
+      var snapA=box(1.6,0.06,0.06,railC2,BROKEN_X1+0.7,ry+0.62,0.45); snapA.rotation.z=0.5;
+      var snapB=box(1.6,0.06,0.06,railC2,BROKEN_X2-0.7,ry+0.62,0.45); snapB.rotation.z=-0.5;
+      railX(DEPTH-0.45,0.4,W3-0.4,1.16); railX(DEPTH-0.45,0.4,W3-0.4,0.78);
+      railZ(0.45,0.4,DEPTH-0.4,1.16); railZ(0.45,0.4,DEPTH-0.4,0.78);
+      railZ(W3-0.45,0.4,DEPTH-0.4,1.16); railZ(W3-0.45,0.4,DEPTH-0.4,0.78);
+      // one collider strip per edge — the broken stretch included:
+      // nobody walks off this roof on foot. Only his charge,
+      // which checks the broken stretch before collide() runs,
+      // ever crosses it.
+      colliders[ROOF_F].push({x1:0,z1:0.18,x2:W3,z2:0.62});
+      colliders[ROOF_F].push({x1:0,z1:DEPTH-0.62,x2:W3,z2:DEPTH-0.18});
+      colliders[ROOF_F].push({x1:0.18,z1:0,x2:0.62,z2:DEPTH});
+      colliders[ROOF_F].push({x1:W3-0.62,z1:0,x2:W3-0.18,z2:DEPTH});
+      // chimneys
+      [[14,4.5],[38,11.5]].forEach(function(ch2){
+        box(1.25,2.1,1.25,0x5d423c,ch2[0],ry+1.05,ch2[1]);
+        box(1.5,0.22,1.5,0x3a3230,ch2[0],ry+2.2,ch2[1]);
+        box(0.85,0.1,0.85,0x17130f,ch2[0],ry+2.32,ch2[1]);
+        colliders[ROOF_F].push({x1:ch2[0]-0.68,z1:ch2[1]-0.68,x2:ch2[0]+0.68,z2:ch2[1]+0.68});
+      });
+      // a squat ventilation box
+      box(1.9,0.95,0.85,0x49505a,30.5,ry+0.48,3.4);
+      box(1.7,0.5,0.65,0x394048,30.5,ry+1.2,3.4);
+      colliders[ROOF_F].push({x1:29.5,z1:2.9,x2:31.5,z2:3.9});
+      // the hatch: a low curb, grab rails, and the lid thrown open
+      box(1.5,0.16,0.14,0x3c4149,HATCH_X,ry+0.08,0.42);
+      box(1.5,0.16,0.14,0x3c4149,HATCH_X,ry+0.08,1.62);
+      box(0.14,0.16,1.34,0x3c4149,HATCH_X-0.75,ry+0.08,1.02);
+      box(0.14,0.16,1.34,0x3c4149,HATCH_X+0.75,ry+0.08,1.02);
+      var lid=box(1.44,0.06,1.24,0x2f3339,HATCH_X,ry+0.75,0.28); lid.rotation.x=-1.15;
+      cyl(0.03,0.03,1.0,0x6a7078,HATCH_X-0.3,ry+0.5,0.55,roofGroup,8);
+      cyl(0.03,0.03,1.0,0x6a7078,HATCH_X+0.3,ry+0.5,0.55,roofGroup,8);
+      colliders[ROOF_F].push({x1:HATCH_X-0.85,z1:0.3,x2:HATCH_X+0.85,z2:1.75});
+      // the rope anchor at the north-east corner: post, base, ring
+      box(0.5,0.08,0.5,0x33373e,ROPE_SPOT.x,ry+0.04,ROPE_SPOT.z);
+      cyl(0.05,0.06,0.55,0x565d66,ROPE_SPOT.x,ry+0.28,ROPE_SPOT.z,roofGroup,10);
+      var ring=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.03,8,18), mat(0x8b929c));
+      ring.position.set(ROPE_SPOT.x,ry+0.62,ROPE_SPOT.z); ring.rotation.x=0.5; roofGroup.add(ring);
+      // the moon, high over the north parapet (fog-exempt, or the
+      // house fog would swallow it whole)
+      var moon2=new THREE.Mesh(new THREE.CircleGeometry(3.2,24), new THREE.MeshBasicMaterial({color:0xcfe0f4,fog:false,side:THREE.DoubleSide}));
+      moon2.position.set(38,36,-58); roofGroup.add(moon2);
+      // rain over the roof only: a box of falling streaks,
+      // recycled in render() while the roof is on screen
+      rainGeo=new THREE.BufferGeometry();
+      var rpos=new Float32Array(RAIN_N*3); rainSpd=[];
+      for(var ri2=0;ri2<RAIN_N;ri2++){
+        rpos[ri2*3]=Math.random()*(W3+2)-1;
+        rpos[ri2*3+1]=ry+Math.random()*7;
+        rpos[ri2*3+2]=Math.random()*(DEPTH+2)-1;
+        rainSpd.push(0.8+Math.random()*0.5);
+      }
+      rainGeo.setAttribute('position',new THREE.BufferAttribute(rpos,3));
+      var rainTexC=document.createElement('canvas'); rainTexC.width=8; rainTexC.height=32;
+      var rcx2=rainTexC.getContext('2d');
+      var rgr=rcx2.createLinearGradient(0,0,0,32);
+      rgr.addColorStop(0,'rgba(255,255,255,0)'); rgr.addColorStop(0.5,'rgba(255,255,255,0.9)'); rgr.addColorStop(1,'rgba(255,255,255,0)');
+      rcx2.fillStyle=rgr; rcx2.fillRect(3,0,2,32);
+      rainPts=new THREE.Points(rainGeo,new THREE.PointsMaterial({size:0.55,map:new THREE.CanvasTexture(rainTexC),transparent:true,opacity:0.42,color:0xaec6e4,depthWrite:false,sizeAttenuation:true}));
+      roofGroup.add(rainPts);
+      roofGroup.traverse(function(o){ if(o.isMesh) o.receiveShadow=true; });
       buildParent=null;
       // every floor's colliders are final now: build the killer's
       // navmesh zones from them (once; see buildNavMeshes)
@@ -2927,6 +3238,29 @@
           consider(d,{kind:'hide',label:'隠れる：'+hh.name+(tr.desc?'（'+tr.desc+'）':''),x:hh.x,z:hh.z,tx:hh.x,tz:hh.z,spotName:hh.name,propT:hh.t,rate:tr.rate,enter:tr.enter});
         }
       });
+      /* the hidden rooftop route: the pinhole panel in the 4F
+         hall's west storage nook (the pen opens it; the ladder
+         behind it climbs), and the rooftop's own two points —
+         the hatch to climb back down, and the north-east anchor
+         where the rope goes over the edge */
+      if(p.f===FLOORS-1){
+        var dh=Math.hypot(HATCH_X-p.x,0.9-p.z);
+        if(dh<2.5){
+          if(!G.roofOpen){
+            if(G.got.pen) consider(dh,{kind:'openRoof',label:'小さな穴にボールペンを差し込む',tx:HATCH_X,tz:0.9});
+            else consider(dh,{kind:'holeInfo',label:'壁の小さな穴（細い棒が入りそうだ）',tx:HATCH_X,tz:0.9});
+          }else consider(dh,{kind:'ladderUp',label:'隠し扉の梯子を上る',tx:HATCH_X,tz:0.9});
+        }
+      }
+      if(p.f===ROOF_F){
+        var dl=Math.hypot(HATCH_X-p.x,2.4-p.z);
+        if(dl<2.6) consider(dl,{kind:'ladderDown',label:'梯子を降りる',tx:HATCH_X,tz:2.4});
+        var drp=Math.hypot(ROPE_SPOT.x-p.x,ROPE_SPOT.z-p.z);
+        if(drp<2.8){
+          if(G.got.rope) consider(drp,{kind:'ropeEscape',label:'ロープを結んで屋上から降りる',tx:ROPE_SPOT.x,tz:ROPE_SPOT.z});
+          else consider(drp,{kind:'ropeInfo',label:'屋上の端（ロープがあれば降りられそうだ）',tx:ROPE_SPOT.x,tz:ROPE_SPOT.z});
+        }
+      }
       return best;
     }
     var HIDE_HINTS={
@@ -3061,6 +3395,22 @@
         if(breakerLampMesh) breakerLampMesh.material=new THREE.MeshBasicMaterial({color:0x7ee787});
         playPickup(); banner('配電盤にヒューズを取り付けた。あとは車の鍵だ！',3);
         updateObjective();
+      }else if(it.kind==='holeInfo'){
+        banner('壁に小さな穴が開いている。細い棒状のものなら差し込めそうだ',2.6); playRustle();
+      }else if(it.kind==='openRoof'){
+        G.roofOpen=true;
+        if(hiddenDoorGroup) hiddenDoorGroup.rotation.y=-1.85;
+        playPickup(); playRustle();
+        banner('カチッ…！ 隠し扉が開いた。奥に梯子が続いている！',3);
+        updateObjective();
+      }else if(it.kind==='ladderUp'){
+        stickReset(); startLadderWalk(p,1,2.6); playRustle();
+      }else if(it.kind==='ladderDown'){
+        stickReset(); startLadderWalk(p,-1,2.6); playRustle();
+      }else if(it.kind==='ropeInfo'){
+        banner('この端からならロープで地上まで降りられそうだ。ロープは各階の納戸のどこかに…',2.8);
+      }else if(it.kind==='ropeEscape'){
+        escapeGame('rope');
       }else if(it.kind==='escapeFront'){
         escapeGame('front');
       }else if(it.kind==='escapeCar'){
@@ -3085,14 +3435,27 @@
         vaseAlert(pt);
         banner('ガシャン！ ― 花瓶を落として割ってしまった…大きな音が館に響いた！',2.8);
       }else if(pt.item){
-        G.got[pt.item]=true;
-        var nm=ITEMS.filter(function(i){return i.id===pt.item;})[0].name;
-        chips[pt.item].classList.add('got');
-        if(pt.item==='light'){ btnLight.disabled=false; G.lightOn=true; btnLight.classList.add('lit'); if(torchMesh) torchMesh.visible=true; }
-        playPickup();
-        banner('「'+nm+'」を手に入れた！',2.8);
-        updateObjective();
-        itemPickupTrigger(pt.item);
+        if(pt.item==='drink'){
+          // a supply, not an inventory item: drunk on the spot
+          p.stamina=100; p.exhausted=false;
+          playPickup();
+          banner('「栄養ドリンク」を飲んだ！ スタミナが全回復した',2.6);
+        }else if(pt.item==='battery'){
+          // likewise: fresh cells make the torch throw harder
+          // for the rest of the night
+          G.battBoost=true;
+          playPickup();
+          banner('「電池」を手に入れた！ 懐中電灯の光が強くなった',2.6);
+        }else{
+          G.got[pt.item]=true;
+          var nm=ITEM_NAMES[pt.item]||pt.item;
+          if(chips[pt.item]) chips[pt.item].classList.add('got');
+          if(pt.item==='light'){ btnLight.disabled=false; G.lightOn=true; btnLight.classList.add('lit'); if(torchMesh) torchMesh.visible=true; }
+          playPickup();
+          banner('「'+nm+'」を手に入れた！',2.8);
+          updateObjective();
+          itemPickupTrigger(pt.item);
+        }
       }else{
         banner('何もなかった…',1.2);
       }
@@ -3103,6 +3466,10 @@
       var frontReady=G.got.key&&G.got.gatekey, carReady=G.fuseInstalled&&G.got.carkey;
       if(carReady) txt='車の準備が整った。1階・車庫の車で脱出しよう';
       else if(frontReady) txt='鍵が2つ揃った。1階・玄関ホールから脱出できる';
+      else if(G.got.rope&&G.roofOpen) txt='ロープがある。屋上の北東の端からロープで降りて脱出できる';
+      else if(G.roofOpen&&!G.got.rope) txt='屋上への隠し扉が開いた。ロープは各階ホールの納戸のどこかにあるはず';
+      else if(G.got.rope&&!G.got.pen) txt='ロープを手に入れた。あとは屋上へ上がる方法を探そう';
+      else if(G.got.pen&&!G.roofOpen) txt='ボールペン…この先が入りそうな「小さな穴」を探そう';
       else if(G.safePoint&&!G.safePoint.searched&&G.got.key) txt='真鍮の鍵で開く保管庫がある。中身を取りに行こう';
       else if(G.fuseInstalled&&!G.got.carkey) txt='配電盤は復旧した。車の鍵を探そう（玄関ルートも可）';
       else if(G.got.key&&!G.got.gatekey) txt='真鍮の鍵がある。もう1つ、鉄門の鍵を探そう';
@@ -3119,6 +3486,20 @@
     }
     function computeRank(){
       var rate=G.searchedCount/G.totalPoints*100, d=G.struggleCount;
+      var route=G.result&&G.result.route;
+      // the rooftop endings rank a step above an ordinary escape —
+      // the defeat ending most of all: he is gone for good
+      if(route==='defeat'){
+        if(d<=1&&rate>=40) return 'S';
+        if(d<=3) return 'A';
+        return 'B';
+      }
+      if(route==='rope'){
+        if(d<=1&&rate>=70&&G.elapsed<=420) return 'S';
+        if(d<=3&&rate>=45) return 'A';
+        if(d<=5&&rate>=25) return 'B';
+        return 'C';
+      }
       if(d<=1&&rate>=70&&G.elapsed<=420) return 'S';
       if(d<=3&&rate>=50) return 'A';
       if(d<=5&&rate>=30) return 'B';
@@ -3127,6 +3508,14 @@
     function endingText(route){
       var stealth=G.struggleCount===0;
       var rate=G.searchedCount/G.totalPoints*100;
+      if(route==='defeat'){
+        if(stealth) return 'ハサミの音が、夜空に落ちていった。――静かだ。もう、誰も追ってこない。雨に濡れた屋上で、あなたは震える膝のまま夜明けを待った。一度も見つからず、最後は仕立て屋を葬った。完全勝利だった。';
+        return '柵を突き破る音と、遠ざかっていく悲鳴。屋上の端から見下ろすと、庭の闇に白い影が沈んでいた。あなたは生き延びた。それも、ただ逃げ切ったのではない。追う者を、退けたのだ。';
+      }
+      if(route==='rope'){
+        if(stealth) return 'ロープを伝って闇へ降りる。館の窓はどれも暗く、ハサミの音は遠い。誰にも気づかれない、静かな脱出だった。';
+        return '屋上からロープで一気に降りる。地面に足がついた瞬間、膝が笑った。背後の館では、まだハサミの音が獲物を探している。';
+      }
       if(route==='car'){
         if(stealth) return 'エンジン音が夜の住宅街に溶けていく。男は最後まで、あなたがいたことすら気づかなかった。完璧な脱出だった。';
         if(rate>=70) return '館の隅々まで調べ尽くしてからの脱出。バックミラーの中で、窓辺に立つ白い影が小さくなっていく。あの館の秘密は、闇の中に置いてきた。';
@@ -3143,6 +3532,7 @@
       var p=G.player;
       G.invest=null;
       p.hidden=null; p.entering=null; p.searchT=0; p.searchPoint=null;
+      if(G.killer) G.killer.charge=null;   // a grab breaks off any rooftop charge
       elVeil.className=''; elVeil.style.display='none';
       G.struggleCount++;
       G.struggle={reason:reason, taps:0, need:12+G.struggleCount*4, left:3.4};
@@ -3226,6 +3616,7 @@
         if(p.f<FLOORS-1) cands.push({f:p.f+1,c:pc});
       }
       var spot=pick(cands);
+      if(spot.f>FLOORS-1) spot.f=FLOORS-1;   // the rooftop has no rooms for him to materialise in
       var xs=[spot.c*ROOM_W+0.8, spot.c*ROOM_W+ROOM_W-0.8];
       ROOM_DEFS[roomIdx(spot.f,spot.c)].props.forEach(function(pr){ xs.push(propPos(ROOM_DEFS[roomIdx(spot.f,spot.c)],pr).x); });
       var bx=xs[0], bd=-1;
@@ -3278,13 +3669,16 @@
       // locker ambush stays suppressed for a while after either moment
       if(k.state==='chase'||s==='chase') G.lastContactT=G.elapsed;
       k.state=s; k.stateT=0;
+      if(s!=='chase') k.charge=null;   // the rooftop charge lives and dies with the chase
       if(s==='chase') k.fallen=false;
       if(s==='chase'){ G.discoveries++; playStinger(); setChaseAudio(true); }
       if(s!=='chase') setChaseAudio(false);
     }
     function killerSpeedMul(){
       if(!G) return 1;
-      var gotN=0; for(var key in G.got) if(G.got[key]) gotN++;
+      // only the five escape-route items feed his escalation —
+      // the pen and the rope are tools, not progress on a route
+      var gotN=0; ['light','key','gatekey','fuse','carkey'].forEach(function(id){ if(G.got[id]) gotN++; });
       // base 1.08: the enlarged mansion (rooms +30% in plan)
       // lengthened his patrol and crossing legs by roughly a
       // third; a small global lift keeps the pressure where it
@@ -3315,7 +3709,7 @@
       try{
         var pf=new TP.Pathfinding();
         var X1=0.35, X2=W3-0.35, Z1=0.35, Z2=DEPTH-0.35, INF=0.36;
-        for(var f=0;f<FLOORS;f++){
+        for(var f=0;f<=ROOF_F;f++){
           var infl=[];
           (colliders[f]||[]).forEach(function(c){
             var ic={x1:Math.max(X1,c.x1-INF), z1:Math.max(Z1,c.z1-INF),
@@ -3449,7 +3843,22 @@
         return true;
       }
       var gx=tx, gz=tz, isStair=false;
-      if(k.f!==tf){
+      if(k.f!==tf&&(tf===ROOF_F||k.f===ROOF_F)){
+        // the rooftop is reached only by the hidden ladder in the
+        // 4F hall's west storage nook: from the roof he makes for
+        // the hatch, from the 4F hall for the ladder's foot, and
+        // from any lower floor he first climbs the stairs to the
+        // 4F hall like anyone else (the ladder branch then takes
+        // over on the following calls)
+        if(k.f===ROOF_F){ gx=HATCH_X; gz=2.7; isStair=true; }
+        else if(k.f===FLOORS-1){ gx=HATCH_X; gz=1.75; isStair=true; }
+        else tf=FLOORS-1;
+        if(isStair&&Math.hypot(k.x-gx,k.z-gz)<0.5){
+          startLadderWalk(k,(k.f===ROOF_F)?-1:1,Math.max(2.4,speed));
+          return true;
+        }
+      }
+      if(k.f!==tf&&!isStair){
         // floors change at the stairs: he makes for the bay nearest
         // him and enters the flight he needs — flight A's foot to
         // climb (west lane), flight B's head to descend (east
@@ -3600,6 +4009,7 @@
     function updateKiller(dt){
       var k=G.killer,p=G.player;
       if(!k.active) return;
+      if(k.fallT>=0){ updateFall(dt); return; }   // he is over the edge: nothing else matters
       // while he is close enough to sense (sound / edge-of-screen presence),
       // the player effectively knows where he is right now
       if(killerProx()>0.18) G.killerKnownT=G.elapsed;
@@ -3669,7 +4079,12 @@
         if(k.stateT>4.2){ k.fallen=false; k.leaveT=10; killerSetState('patrol'); pickPatrolTarget(); }
       }else if(k.state==='chase'){
         setChaseAudio(true);
-        if(k.pauseT>0){ /* just burst out: frozen for a split second */ }
+        // on the rooftop the chase becomes the charge (see
+        // updateRoofCharge): while it runs, it owns his movement
+        var roofHandled=false;
+        if(k.f===ROOF_F&&p.f===ROOF_F&&!p.hidden&&!p.stair&&!k.stair) roofHandled=updateRoofCharge(dt);
+        else if(k.f===ROOF_F&&k.charge) k.charge=null;   // she left the roof mid-charge: he checks himself
+        if(roofHandled||k.pauseT>0){ /* charging, or just burst out: frozen for a split second */ }
         else if(p.hidden&&p.hideSeen){
           if(!killerMoveToward(p.hidden.x,p.hidden.z+0.8,p.f,4.05,dt)){
             // arrival — or a leg the watchdog gave up on. Only a
@@ -3728,6 +4143,107 @@
         startStruggle('仕立て屋の男に捕まった…');
       }
     }
+    /* ---------- the rooftop charge, and the fall ----------
+       Indoors he only ever walks at her. On the roof — open
+       ground, no rooms to corner her in — a chase changes shape:
+       when he has room (3–9.5m) he takes distance, lines her up
+       for a breath (the aim), then charges in a straight locked
+       line far faster than she can run. The line is the weapon
+       and the trap both: if it crosses the broken stretch of the
+       north fence he bursts through it and falls (the defeat
+       ending); if it meets an intact fence or a chimney he
+       slams to a stop and stands stunned by the impact, which is
+       her window to run. A charge that connects is an ordinary
+       capture — the usual grab check below does it. The charge
+       exists ONLY on the roof: nothing here runs indoors, so the
+       mansion's balance is untouched. */
+    function startFall(){
+      var k=G.killer;
+      k.state='falling'; k.fallT=0; k.fallLanded=false;
+      k.gy=floorY(ROOF_F); k.y=k.gy;   // feetYOf now reports the falling height
+      k.fallDX=k.charge?k.charge.dx:0; k.fallDZ=k.charge?k.charge.dz:-1;
+      k.charge=null; kSmPos=null;
+      setChaseAudio(false);
+      playCrash();
+      banner('男が壊れた柵を突き破った…！',2.6);
+    }
+    function updateFall(dt){
+      var k=G.killer;
+      k.fallT+=dt;
+      var t=k.fallT;
+      k.x+=k.fallDX*2.0*dt; k.z+=k.fallDZ*2.0*dt;
+      k.y=floorY(ROOF_F)-4.9*t*t;
+      if(k.y<=0.3){
+        k.y=0.3;
+        if(!k.fallLanded){ k.fallLanded=true; playThump(0.9,0); }
+      }
+      if(t>3.2&&G.mode==='play'){ k.active=false; escapeGame('defeat'); }
+    }
+    /* returns true while the charge owns his movement this frame */
+    function updateRoofCharge(dt){
+      var k=G.killer, p=G.player;
+      k.chargeCD=Math.max(0,(k.chargeCD||0)-dt);
+      var ch=k.charge;
+      if(!ch){
+        if(k.chargeCD>0||k.pauseT>0) return false;
+        var d0=Math.hypot(p.x-k.x,p.z-k.z);
+        if(d0<3.0||d0>9.5) return false;
+        k.charge={phase:'aim',t:0};
+        if(!G.chargeHintShown){
+          G.chargeHintShown=true;
+          banner('男が距離を取った…！ 突進してくる――壊れた柵の前でかわせ！',3);
+        }
+        playSnip(0.6,killerPan());
+        return true;
+      }
+      if(ch.phase==='aim'){
+        ch.t+=dt;
+        var dx=p.x-k.x, dz=p.z-k.z, d=Math.hypot(dx,dz)||1;
+        k.face=angleLerp(k.face,Math.atan2(dx,dz),dt*10);
+        k.snipPh=1;   // the shears hang open while he lines her up
+        // hold the run-up distance: back off if she crowds him,
+        // close in if she flees too far for the line to reach
+        var mv=0;
+        if(d<4.3) mv=-1.7; else if(d>6.8) mv=2.3;
+        if(mv){
+          k.x+=dx/d*mv*dt; k.z+=dz/d*mv*dt;
+          k.walkPh+=dt*Math.abs(mv)*2.6;
+          collide(k,0.34,k.f);
+        }
+        if(ch.t>=1.05){
+          var tx=(k.lastSeenF===p.f)?k.lastSeenX:p.x, tz=(k.lastSeenF===p.f)?k.lastSeenZ:p.z;
+          var ddx=tx-k.x, ddz=tz-k.z, dl=Math.hypot(ddx,ddz)||1;
+          ch.phase='run'; ch.dx=ddx/dl; ch.dz=ddz/dl; ch.dist=0;
+          k.face=Math.atan2(ch.dx,ch.dz);
+          playSnip(0.8,killerPan()); playStinger();
+        }
+        return true;
+      }
+      // the run: a straight locked line, no steering, no navmesh
+      var step=8.4*dt;
+      var nx=k.x+ch.dx*step, nz=k.z+ch.dz*step;
+      // the broken fence: a charge carried through it goes over
+      if(ch.dz<-0.25&&nz<1.05&&nx>BROKEN_X1+0.15&&nx<BROKEN_X2-0.15){
+        k.x=nx; k.z=0.95;
+        startFall();
+        return true;
+      }
+      var ox=k.x, oz=k.z;
+      k.x=nx; k.z=nz; k.face=Math.atan2(ch.dx,ch.dz); k.walkPh+=dt*8.4*2.6;
+      collide(k,0.34,k.f);
+      var moved=Math.hypot(k.x-ox,k.z-oz);
+      ch.dist+=moved;
+      if(moved<step*0.25){
+        // slammed into the intact fence or a chimney: the impact
+        // stops him cold — her window to run
+        k.charge=null; k.chargeCD=7; k.pauseT=2.1;
+        playCrash(); playRattle(0.5);
+        banner('男が勢い余って激突した！ 今のうちに逃げろ！',2.2);
+        return true;
+      }
+      if(ch.dist>12.5){ k.charge=null; k.chargeCD=5; k.pauseT=0.9; }
+      return true;
+    }
     function beginSearch(){
       var k=G.killer;
       k.wanderPts=[]; k.wanderI=0;
@@ -3741,12 +4257,17 @@
          enough to start investigating it. */
       var firstPt=freeStandPoint(cx,cz,cf);
       k.wanderPts.push({x:firstPt.x,z:firstPt.z,f:cf});
-      var rd0=ROOM_DEFS[roomIdx(cf,roomOfX(cx))];
-      rd0.props.forEach(function(pr){ if(pr.hide){ var pp=propPos(rd0,pr); var ap=freeStandPoint(pp.x,pp.z+0.8,cf); k.wanderPts.push({x:ap.x,z:ap.z,f:cf}); } });
-      // a search that starts in the hall also checks the hall's own
-      // hiding spots on that floor — she may be behind the pillar
-      // he just walked past
-      if(cz<HALL_D) HALL_HIDES.forEach(function(hh){ if(hh.f===cf){ var ap2=freeStandPoint(hh.x,hh.z+0.8,cf); k.wanderPts.push({x:ap2.x,z:ap2.z,f:cf}); } });
+      if(cf<FLOORS){
+        var rd0=ROOM_DEFS[roomIdx(cf,roomOfX(cx))];
+        rd0.props.forEach(function(pr){ if(pr.hide){ var pp=propPos(rd0,pr); var ap=freeStandPoint(pp.x,pp.z+0.8,cf); k.wanderPts.push({x:ap.x,z:ap.z,f:cf}); } });
+        // a search that starts in the hall also checks the hall's own
+        // hiding spots on that floor — she may be behind the pillar
+        // he just walked past
+        if(cz<HALL_D) HALL_HIDES.forEach(function(hh){ if(hh.f===cf){ var ap2=freeStandPoint(hh.x,hh.z+0.8,cf); k.wanderPts.push({x:ap2.x,z:ap2.z,f:cf}); } });
+        // once the hidden door stands open, a search on the top
+        // floor may spill up the ladder onto the roof
+        if(cf===FLOORS-1&&G.roofOpen){ var rap=freeStandPoint(HATCH_X,3.2,ROOF_F); k.wanderPts.push({x:rap.x,z:rap.z,f:ROOF_F}); }
+      }
       for(var i=0;i<2;i++){
         var rp=freeStandPoint(Math.max(0.6,Math.min(W3-0.6,cx+rr(-7.5,7.5))), Math.max(0.8,Math.min(DEPTH-0.8,cz+rr(-3,3))), cf);
         k.wanderPts.push({x:rp.x, z:rp.z, f:cf});
@@ -3811,6 +4332,33 @@
       pts.unshift({x:ch.x, z:ch.z, y:floorY(ch.f)});
       ch.stair={pts:pts, i:0, off:0, dir:dir, fromF:ch.f, toF:ch.f+dir,
                 speed:speed, midY:floorY(base)+FLOOR_H/2, flipped:false, t:0, aborting:false};
+      ch.stairY=floorY(ch.f);
+      ch.nav=null;
+    }
+    /* the hidden ladder, ridden exactly like a stair traversal
+       (same ch.stair machinery: input held for her, floor flipped
+       at the mid height, feet on the path's own y — flightSurfaceY
+       has nothing to say at the hatch x, so the path line rules).
+       The climb sways toward the wall and back as it rises, which
+       keeps every segment long enough in plan for the traversal
+       to pace it instead of snapping through it. */
+    function startLadderWalk(ch,dir,speed){
+      var y0=floorY(FLOORS-1), y1=floorY(ROOF_F), pts;
+      if(dir>0){
+        pts=[{x:ch.x,z:ch.z,y:floorY(ch.f)},
+             {x:HATCH_X,z:1.75,y:y0+0.05},
+             {x:HATCH_X,z:0.62,y:(y0+y1)/2},
+             {x:HATCH_X,z:1.75,y:y1-0.08},
+             {x:HATCH_X,z:2.7,y:y1}];
+      }else{
+        pts=[{x:ch.x,z:ch.z,y:floorY(ch.f)},
+             {x:HATCH_X,z:1.75,y:y1-0.08},
+             {x:HATCH_X,z:0.62,y:(y0+y1)/2},
+             {x:HATCH_X,z:1.75,y:y0+0.05},
+             {x:HATCH_X,z:2.7,y:y0}];
+      }
+      ch.stair={pts:pts, i:0, off:0, dir:dir, fromF:ch.f, toF:ch.f+dir,
+                speed:speed, midY:(y0+y1)/2, flipped:false, t:0, aborting:false};
       ch.stairY=floorY(ch.f);
       ch.nav=null;
     }
@@ -3959,6 +4507,10 @@
         if(inStairHole(x,z,f)||overOwnFlight(x,z,f)) continue;
         cand(floorY(f));
       }
+      // the rooftop slab: one more flat candidate, a full storey
+      // above the top floor — only ever the nearest candidate
+      // when she is actually up there (or on the ladder's top)
+      cand(floorY(ROOF_F));
       // the flights themselves: the tread tops of each switchback
       // (see flightSurfaceY). The two lanes split at the bay's
       // lane divider (x = bcx) — flightSurfaceY decides by the
@@ -4143,7 +4695,7 @@
       // up a flight leaves her standing on the treads
       p.y+=(p.gy-p.y)*Math.min(1,dt*22);
       if(Math.abs(p.gy-p.y)<0.004) p.y=p.gy;
-      p.f=Math.max(0,Math.min(FLOORS-1,Math.round(p.gy/FLOOR_H)));
+      p.f=Math.max(0,Math.min(ROOF_F,Math.round(p.gy/FLOOR_H)));
     }
 
     /* ---------- proximity audio ---------- */
@@ -4459,7 +5011,7 @@
       // flashlight follows possession + toggle
       var spotGoal=(G.got.light&&G.lightOn&&G.mode!=='title')?10:0;
       spotCur+=(spotGoal-spotCur)*0.25;
-      spot.intensity=spotCur;
+      spot.intensity=spotCur*((G&&G.battBoost)?1.45:1);   // fresh batteries throw the beam harder
       glowLight.intensity=(G.got.light&&G.lightOn)?1.3:2.3;
       // capture close-up light: fade in only while he holds her, and
       // ride just in front of the camera, aimed with it at his face
@@ -4495,6 +5047,13 @@
                 kParts.head.rotation.z+=(0.30-kParts.head.rotation.z)*Math.min(1,dt*5);
               }
             }
+          }else if(k.fallT>=0){
+            // over the edge: he tumbles down the face of the house,
+            // his height coming from the fall integrator (k.y)
+            killerGroup.position.set(k.x,Math.max(0.05,k.y||0),k.z);
+            killerGroup.rotation.set(k.fallT*2.4,k.face,0.6);
+            kSmPos=null;
+            if(kParts&&kParts.mh) updateMHAnim(kParts,dt,false,k.walkPh);
           }else if(k.state==='stunned'){
             killerGroup.position.set(k.x,fy+0.25,k.z);
             killerGroup.rotation.set(0,k.face,1.25);
@@ -4565,7 +5124,7 @@
             }
           }
           if(killerBlob){
-            killerBlob.visible=true;
+            killerBlob.visible=!(k.fallT>=0);   // no contact shadow for a man in mid-air
             killerBlob.position.set(killerGroup.position.x,((G.mode==='struggle'||G.mode==='caught')?floorY(p.f):feetYOf(k))+0.02,killerGroup.position.z);
           }
           lastKX=k.x; lastKZ=k.z;
@@ -4653,9 +5212,24 @@
       if(pf!==lastVisFloor){
         lastVisFloor=pf;
         for(var vf=0;vf<FLOORS;vf++) if(floorGroups[vf]) floorGroups[vf].visible=Math.abs(vf-pf)<=1;
+        if(floorGroups[ROOF_F]) floorGroups[ROOF_F].visible=(pf>=FLOORS-1);
         setShadowCasters(pf);
       }
       updateSlabFade(dt);
+      // rooftop rain: the streaks fall and recycle while the roof
+      // is on screen (the roof group is culled with the top floor)
+      if(rainPts&&floorGroups[ROOF_F]&&floorGroups[ROOF_F].visible){
+        var rp2=rainGeo.attributes.position.array, rTop=floorY(ROOF_F);
+        for(var rj=0;rj<RAIN_N;rj++){
+          rp2[rj*3+1]-=dt*9.5*rainSpd[rj];
+          if(rp2[rj*3+1]<rTop+0.05){
+            rp2[rj*3+1]=rTop+6.2+Math.random()*1.6;
+            rp2[rj*3]=Math.random()*(W3+2)-1;
+            rp2[rj*3+2]=Math.random()*(DEPTH+2)-1;
+          }
+        }
+        rainGeo.attributes.position.needsUpdate=true;
+      }
       renderer.render(scene,camera);
     }
 
@@ -4694,9 +5268,10 @@
           // names the common area she is in — the stair hall when
           // she is at a bay — and in a room, the room
           var nm;
-          if(G.player.z<HALL_D) nm=nearStair(G.player.x,G.player.z)?'階段ホール':'ホール';
+          if(G.player.f===ROOF_F) nm='屋上';
+          else if(G.player.z<HALL_D) nm=(G.player.x<4.8||G.player.x>W3-4.8)?'納戸':(nearStair(G.player.x,G.player.z)?'階段ホール':'ホール');
           else nm=ROOM_DEFS[roomIdx(G.player.f,roomOfX(G.player.x))].name;
-          var tag=(G.player.f+1)+'階 ・ '+nm;
+          var tag=(G.player.f===ROOF_F)?'屋上':(G.player.f+1)+'階 ・ '+nm;
           if(tag!==G.lastRoom){ G.lastRoom=tag; elRoomTag.textContent=tag; }
           // hiding veil
           if(G.player.hidden){ elVeil.className=G.player.hidden.t+(G.invest?' invest':''); }
@@ -4803,6 +5378,8 @@
         '◆ <b>ダッシュ</b>：速いが音でバレやすく、スタミナも切れる<br>'+
         '◆ <b>階段</b>：ボタンはない。階段は普通の通路と同じで、歩いて自由に登り降りできる。途中で止まったり、引き返したりもできる<br>'+
         '◆ <b>マップ</b>：右上の「マップ」ボタンで館の見取り図が開く。各階の部屋割りと階段の位置、自分の現在地と向きが分かる。開いている間は時間が止まるので、落ち着いて確認できる<br>'+
+        '◆ <b>納戸</b>：各階ホールの両端は納戸になっている。棚を調べると、電池や栄養ドリンクが残っていることがある。中でもロープは毎回置き場所が変わる<br>'+
+        '◆ <b>屋上の噂</b>：4階のどこかに、細い棒で開く隠し扉があるらしい。その先の屋上からはロープで降りられる。男を誘い込めば、壊れた柵の先は――<br>'+
         '◆ <b>掴まれても終わりじゃない</b>：画面のどこをタップしても連打になる。振りほどけば男は転倒し、しばらく起き上がれない<br>'+
         '◆ ハサミの音と足音は、自分の向いている方向を基準に左右から聞こえる。イヤホン推奨。キーボード（WASD/矢印・E・Shift・Q/Rで振り向き）でも操作できる'+
         '</div>'+
@@ -4828,7 +5405,7 @@
       newGame();
       G.mode='play';
       stage.classList.remove('menu');
-      chips.light.className='chip'; chips.key.className='chip'; chips.gatekey.className='chip'; chips.fuse.className='chip'; chips.carkey.className='chip';
+      chips.light.className='chip'; chips.key.className='chip'; chips.gatekey.className='chip'; chips.fuse.className='chip'; chips.carkey.className='chip'; chips.pen.className='chip'; chips.rope.className='chip';
       chips.fuse.textContent='ヒューズ';
       elPanic.style.display='none';
       btnView.textContent='視点：一人称';
@@ -4839,6 +5416,7 @@
       if(torchMesh) torchMesh.visible=false;
       if(killerGroup) killerGroup.visible=false;
       if(breakerLampMesh) breakerLampMesh.material=new THREE.MeshBasicMaterial({color:0xe0574a});
+      if(hiddenDoorGroup) hiddenDoorGroup.rotation.y=0;   // the hidden door starts shut every run
       // reset search markers + place this game's vase
       G.points.forEach(function(pt){
         var key=pointKey(pt.f,pt.x);
@@ -4864,7 +5442,7 @@
       elOverlay.classList.remove('hidden');
       if(clear){
         var rank=computeRank();
-        var routeName=(how==='car')?'車で館を脱出した':'玄関から脱出した';
+        var routeName=(how==='car')?'車で館を脱出した':(how==='rope')?'屋上からロープで脱出した':(how==='defeat')?'ハサミ男を屋上から突き落とした':'玄関から脱出した';
         elOverlay.innerHTML='<div class="panel">'+
           '<h1>脱出成功</h1><div class="sub">'+routeName+'</div>'+
           '<p class="story">'+endingText(how)+'</p>'+
@@ -4876,7 +5454,7 @@
           '<div class="stat"><div class="v">'+G.struggleCount+'回</div><div class="k">捕まった回数</div></div>'+
           '<div class="stat"><div class="v">'+G.escapes+'回</div><div class="k">連打で振りほどいた</div></div>'+
           '</div>'+
-          '</div><div class="panelFoot"><button class="bigbtn" id="btnRetry" type="button">もう一度挑戦</button><br><a class="pmSub" href="https://kusoge-site.public-sports-ai-lab.workers.dev/" target="_blank" rel="noopener" style="margin-top:12px;text-decoration:none;">図鑑に戻る</a></div>';
+          '</div><div class="panelFoot"><button class="bigbtn" id="btnRetry" type="button">もう一度挑戦</button><br><a class="pmSub zukanLink" href="https://kusoge-site.public-sports-ai-lab.workers.dev/" style="margin-top:12px;text-decoration:none;">図鑑に戻る</a></div>';
       }else{
         elOverlay.innerHTML='<div class="panel">'+
           '<h1><span class="red">つかまった…</span></h1><div class="sub">'+how+'</div>'+
@@ -4887,7 +5465,7 @@
           '<div class="stat"><div class="v">'+G.struggleCount+'回</div><div class="k">捕まった回数</div></div>'+
           '<div class="stat"><div class="v">'+G.escapes+'回</div><div class="k">連打で振りほどいた</div></div>'+
           '</div>'+
-          '</div><div class="panelFoot"><button class="bigbtn" id="btnRetry" type="button">リトライ</button><br><a class="pmSub" href="https://kusoge-site.public-sports-ai-lab.workers.dev/" target="_blank" rel="noopener" style="margin-top:12px;text-decoration:none;">図鑑に戻る</a></div>';
+          '</div><div class="panelFoot"><button class="bigbtn" id="btnRetry" type="button">リトライ</button><br><a class="pmSub zukanLink" href="https://kusoge-site.public-sports-ai-lab.workers.dev/" style="margin-top:12px;text-decoration:none;">図鑑に戻る</a></div>';
       }
       document.getElementById('btnRetry').addEventListener('click',function(){ initAudio(); startGame(); });
     }
@@ -4898,6 +5476,8 @@
         player:{x:G.player.x,z:G.player.z,f:G.player.f,y:G.player.y,gy:G.player.gy,yaw:G.player.yaw,hidden:!!G.player.hidden,hideSeen:G.player.hideSeen,stamina:G.player.stamina,entering:!!G.player.entering,safeT:G.player.safeT,stair:!!G.player.stair,stairY:G.player.stairY},
         killer:{active:G.killer.active,state:G.killer.state,x:G.killer.x,z:G.killer.z,f:G.killer.f,silent:!!G.killer.silent,fallen:!!G.killer.fallen,snipHoldT:G.killer.snipHoldT||0,stair:!!G.killer.stair,stairY:G.killer.stairY},
         invest:G.invest?{t:G.invest.t,dur:G.invest.dur,taps:G.invest.taps}:null,
+        roofOpen:G.roofOpen, battBoost:G.battBoost,
+        charge:G.killer.charge?G.killer.charge.phase:null, fallT:G.killer.fallT,
         hintShown:G.hintShown,
         points:G.points.map(function(p){return {f:p.f,x:p.x,z:p.z,item:p.item,searched:p.searched,locked:!!p.locked,ambush:!!p.ambush,vase:!!p.vase};}),
         ambushRoom:G.ambushRoom,ambushRoomDone:G.ambushRoomDone,
