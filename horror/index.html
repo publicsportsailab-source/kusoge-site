@@ -288,6 +288,49 @@
       #stage.rot #objective { bottom: calc(4px + env(safe-area-inset-left)); }
       #stage.rot #stamWrap { bottom: calc(52px + env(safe-area-inset-left)); }
       #stage.rot #roomTag { bottom: calc(7px + env(safe-area-inset-left)); }
+      /* ---------- PORTRAIT (縦画面) play ----------
+         Native portrait: the stage is NOT rotated — it fills the
+         portrait viewport upright, and the layout reflows so every
+         HUD element stays on screen. The top HUD wraps to two rows
+         (item chips on their own full-width strip, the system
+         buttons right-aligned underneath), the notice banner drops
+         below that taller HUD, and the stamina / objective cluster
+         lifts clear of the action buttons at the bottom right
+         instead of spanning between the stick and the buttons on a
+         width that no longer exists. The camera makes up the lost
+         horizontal field of view in render() (see portraitFov). */
+      #stage.portrait #hud { flex-wrap: wrap; row-gap: 4px; }
+      #stage.portrait #items { max-width: 100%; flex: 1 1 100%; order: 1; gap: 4px; }
+      #stage.portrait #topRight { order: 2; flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; row-gap: 4px; }
+      #stage.portrait #banner { top: calc(138px + env(safe-area-inset-top)); width: 92%; }
+      #stage.portrait #stateTag { top: calc(138px + env(safe-area-inset-top)); }
+      #stage.portrait #objective { margin-left: 0; width: calc(100% - 24px); max-width: 520px; min-width: 0;
+                                   bottom: calc(104px + env(safe-area-inset-bottom)); font-size: 12px; }
+      #stage.portrait #stamWrap { margin-left: 0; width: calc(100% - 24px); max-width: 520px; min-width: 0;
+                                  bottom: calc(160px + env(safe-area-inset-bottom)); }
+      #stage.portrait #prompt { bottom: 238px; }
+      #stage.portrait #hideHint { bottom: 282px; }
+      #stage.portrait #stick { width: 106px; height: 106px; }
+      #stage.portrait #stickKnob { width: 48px; height: 48px; }
+      #stage.portrait .actions { gap: 7px; }
+      #stage.portrait #btnAct { width: 74px; height: 74px; font-size: 13px; }
+      #stage.portrait #btnDash { width: 56px; height: 56px; font-size: 11px; }
+      #stage.portrait #btnLight { width: 48px; height: 48px; font-size: 10px; }
+      #stage.portrait .chip { font-size: 10px; padding: 3px 5px; letter-spacing: 0; }
+      #stage.portrait #timer { font-size: 12px; padding: 4px 6px; }
+      #stage.portrait .sysbtn { min-width: 38px; min-height: 36px; padding: 5px 7px; font-size: 11px; }
+      /* overlays in portrait: title / pause / map / end screens keep
+         their centred column, just narrower and fully scrollable */
+      #stage.portrait #overlay { padding: 14px calc(14px + var(--tab-safe, 0px)) 14px 14px; }
+      #stage.portrait .panel h1 { font-size: clamp(23px, 6.4vw, 34px); }
+      #stage.portrait .howto { font-size: 12.5px; line-height: 1.7; padding: 10px 13px; }
+      #stage.portrait .stats { gap: 7px; }
+      #stage.portrait .stat { min-width: 104px; padding: 8px 12px; }
+      #stage.portrait .rankBig { font-size: 44px; }
+      #stage.portrait #mapMenu { padding: 10px 12px; }
+      #stage.portrait #mapTabs { flex-wrap: wrap; justify-content: center; }
+      #stage.portrait #mapBox { flex: 0 1 auto; width: 100%; min-height: 190px; max-height: 52%; }
+      #stage.portrait #panic { width: min(430px, 92%); }
     </style>
     <link rel="manifest" href="/manifest.webmanifest" />
 <meta name="theme-color" content="#1c1a15" />
@@ -316,6 +359,7 @@
           <button class="sysbtn" id="btnMenu" type="button" style="display:none">メニュー</button>
           <button class="sysbtn" id="btnMap" type="button" style="display:none">マップ</button>
           <button class="sysbtn" id="btnView" type="button">視点：一人称</button>
+          <button class="sysbtn orientBtn" id="btnOrient" type="button">画面：自動</button>
           <button class="sysbtn" id="btnMute" type="button">音 ON</button>
         </div>
       </div>
@@ -351,6 +395,7 @@
         <div class="pmTitle">一時停止</div>
         <div class="pmBtns">
           <button class="bigbtn" id="btnResume" type="button">つづける</button>
+          <button class="pmSub orientBtn" id="btnOrientPause" type="button">画面：自動（端末の向きに追随）</button>
           <button class="pmSub" id="btnPauseMap" type="button">マップを見る</button>
           <button class="pmSub" id="btnToTitle" type="button">タイトルに戻る</button>
           <a class="pmSub zukanLink" href="https://kusoge-site.public-sports-ai-lab.workers.dev/" style="text-decoration:none;text-align:center;">図鑑に戻る</a>
@@ -992,27 +1037,95 @@
     var chips={light:document.getElementById('chipLight'),key:document.getElementById('chipKey'),gatekey:document.getElementById('chipGatekey'),fuse:document.getElementById('chipFuse'),carkey:document.getElementById('chipCarkey'),pen:document.getElementById('chipPen'),rope:document.getElementById('chipRope')};
     var CW=0,CH=0;
 
-    var ROTATED=false;
+    /* ---------- orientation: auto-follow + manual override ----------
+       The stage used to be rotated 90° whenever the phone was held
+       portrait, forcing landscape play on a sideways picture. Now
+       the layout and camera FOLLOW the device: portrait devices get
+       a native upright portrait layout (CSS under #stage.portrait,
+       wider vertical FOV in render()), landscape devices the
+       original landscape layout. iPhone Safari cannot lock the OS
+       orientation from a web page, so nothing here depends on
+       screen.orientation.lock succeeding — it is only ever a hint.
+       The player can override from the HUD / pause menu:
+         自動 … follow the device (no rotation, ever)
+         横   … landscape layout; on a portrait-held device this
+                falls back to the old 90° stage rotation, the only
+                way to present landscape without an OS lock
+         縦   … portrait layout; on a landscape-held screen the
+                stage becomes an upright portrait column centred
+                in the viewport (pillarbox), again with no rotation */
+    var orientMode='auto';            // 'auto' | 'landscape' | 'portrait'
+    var PORTRAIT_MODE=false;          // effective orientation is portrait
+    var ROTATED=false;                // stage is CSS-rotated (forced landscape only)
+    function orientLabel(){
+      return orientMode==='auto'?'画面：自動':(orientMode==='portrait'?'画面：縦':'画面：横');
+    }
+    function updateOrientUI(){
+      var lbl=orientLabel();
+      var els=document.querySelectorAll('.orientBtn');
+      for(var i=0;i<els.length;i++){
+        els[i].textContent=(els[i].id==='btnOrientPause')
+          ? lbl+'（'+(orientMode==='auto'?'端末の向きに追随':(orientMode==='portrait'?'縦画面に固定':'横画面に固定'))+'）'
+          : lbl;
+      }
+      var rh=document.getElementById('rotateHint');
+      if(rh) rh.textContent = orientMode==='auto'
+        ? '※ 画面は端末の向きに自動で追随します（縦持ちは縦画面、横持ちは横画面）。右上の「画面」ボタンで手動切替もできます'
+        : (orientMode==='portrait'
+          ? '※ 縦画面に固定中です。右上の「画面」ボタンで自動／横画面に切り替えられます'
+          : '※ 横画面に固定中です。右上の「画面」ボタンで自動／縦画面に切り替えられます');
+    }
+    function cycleOrient(){
+      orientMode = orientMode==='auto' ? 'landscape' : (orientMode==='landscape' ? 'portrait' : 'auto');
+      updateOrientUI();
+      layout();
+    }
+    function setOrientMode(m){
+      if(m!=='auto'&&m!=='landscape'&&m!=='portrait') return;
+      orientMode=m; updateOrientUI(); layout();
+    }
     function layout(){
       var w=window.innerWidth,h=window.innerHeight;
-      ROTATED = h>w;
-      stage.classList.toggle('rot',ROTATED);
-      if(ROTATED){
+      var physPortrait = h>w;
+      var wantPortrait = orientMode==='portrait' ? true : (orientMode==='landscape' ? false : physPortrait);
+      PORTRAIT_MODE = wantPortrait;
+      ROTATED = false;
+      stage.classList.toggle('portrait',PORTRAIT_MODE);
+      stage.classList.toggle('landscape',!PORTRAIT_MODE);
+      if(orientMode==='landscape' && physPortrait){
+        // forced landscape on a portrait-held device: the legacy
+        // 90° rotation is the only presentation available without
+        // an OS orientation lock (iPhone Safari refuses the lock)
+        ROTATED = true;
         var safeH=h-118;
         stage.style.width=safeH+'px'; stage.style.height=w+'px';
         stage.style.left=((w-safeH)/2)+'px'; stage.style.top=((safeH-w)/2)+'px';
         stage.style.transform='rotate(90deg)';
+      }else if(orientMode==='portrait' && !physPortrait){
+        // forced portrait on a landscape screen: an upright
+        // portrait column centred in the viewport — the content
+        // stays readable without turning the device
+        var pw=Math.max(300,Math.round(h*0.52));
+        if(pw>w) pw=w;
+        stage.style.width=pw+'px'; stage.style.height=h+'px';
+        stage.style.left=((w-pw)/2)+'px'; stage.style.top='0px';
+        stage.style.transform='none';
       }else{
         stage.style.width=w+'px'; stage.style.height=h+'px';
         stage.style.left='0px'; stage.style.top='0px'; stage.style.transform='none';
       }
+      stage.classList.toggle('rot',ROTATED);
       stage.style.setProperty('--tab-safe','0px');
       CW=stage.clientWidth; CH=stage.clientHeight;
       if(renderer){ renderer.setSize(CW,CH,false); }
       if(camera){ camera.aspect=CW/Math.max(1,CH); camera.updateProjectionMatrix(); }
     }
     window.addEventListener('resize',layout);
-    window.addEventListener('orientationchange',function(){ setTimeout(layout,60); });
+    window.addEventListener('orientationchange',function(){ setTimeout(layout,60); setTimeout(layout,320); });
+    if(window.visualViewport) window.visualViewport.addEventListener('resize',layout);
+    if(screen.orientation&&screen.orientation.addEventListener){
+      try{ screen.orientation.addEventListener('change',function(){ setTimeout(layout,60); }); }catch(err){}
+    }
     function clientToStage(cx,cy,rect){
       if(ROTATED){
         return { x:(cy-rect.top)*(CW/Math.max(1,rect.height)),
@@ -1184,6 +1297,11 @@
       if(!G) return;
       setView(G.view==='third'?'first':'third');
     });
+    /* orientation override: HUD button + pause-menu button cycle
+       自動 → 横 → 縦. The pause menu stays open so the player sees
+       the layout change behind it before resuming. */
+    document.getElementById('btnOrient').addEventListener('click',cycleOrient);
+    document.getElementById('btnOrientPause').addEventListener('click',cycleOrient);
 
     /* ---------- pause menu: freeze the run, resume or bail to title.
        The frame loop skips every update while `paused`, so timers,
@@ -5001,8 +5119,17 @@
       if(useLook) camera.lookAt(lookSm.x,lookSm.y,lookSm.z);
       else camera.rotation.set(camSm.pitch,-(camSm.yaw+shYaw),0);
       // field of view: 68° in first person (hidden and title views
-      // included), 58° in third person; eased so view switches glide
+      // included), 58° in third person; eased so view switches glide.
+      // In portrait the aspect ratio is under 1, so the same vertical
+      // FOV would show a much narrower slice of the hall sideways —
+      // the vertical FOV is widened instead to buy that horizontal
+      // view back (aspect 0.5 ⇒ roughly +21°, capped at +32° so the
+      // image never goes fisheye at the edges).
       var fovT=(G.mode==='struggle'||G.mode==='caught')?55:(third?58:68);
+      if(PORTRAIT_MODE){
+        var asp=CW/Math.max(1,CH);
+        if(asp<1) fovT+=Math.min(32,Math.max(14,(1-asp)*42));
+      }
       if(Math.abs(camera.fov-fovT)>0.05){
         camera.fov+=(fovT-camera.fov)*Math.min(1,dt*7);
         if(Math.abs(camera.fov-fovT)<=0.05) camera.fov=fovT;
@@ -5371,6 +5498,7 @@
         '◆ <b>目的</b>：光る家具に近づいて調べ、脱出の鍵と道具を探す。<b>真鍮の鍵＋鉄門の鍵</b>で1階・玄関から、<b>ヒューズ＋車の鍵</b>（車庫の配電盤に設置）で車から脱出できる<br>'+
         '◆ <b>移動</b>：画面左に指を置いてドラッグ（置いた場所にスティックが出る）。<b>視点</b>：画面右をドラッグで振り向く<br>'+
         '◆ <b>一人称／三人称</b>：右上の「視点」ボタンで切替。三人称は後ろ上方から自分の姿が見えて見渡しやすい<br>'+
+        '◆ <b>画面の向き</b>：端末の向きに自動で追随する。縦画面では視野が縦に広がり、横方向も見渡せる。右上の「画面」ボタン（自動／横／縦）で手動切替もできる<br>'+
         '◆ <b>調べる</b>：家具に近づいて向き合うと表示が出る。「調べる」ボタンか、画面のタップでもOK<br>'+
         '◆ <b>隠れる</b>：ロッカー・ベッド・カーテン・柱の陰のそばで調べる操作。隠れ場所は全ての部屋と、各階のホール（廊下）にもある。隠れている間は身を潜めた視点になる。出る時も同じ操作<br>'+
         '◆ <b>電灯と隠れ場所</b>：ベッド・カーテン・柱の陰に隠れている間、懐中電灯を点けたままだと光が漏れて、近くにいる男に気づかれる。隠れている間も電灯ボタンで消せる。ロッカーは密閉なので光は漏れない<br>'+
@@ -5386,14 +5514,23 @@
         '</div>'+
         '<div class="panelFoot">'+
         '<button class="bigbtn" id="btnStart" type="button">館に入る</button>'+
-        '<div id="rotateHint">※ 横画面で表示されます。縦持ちのままでも画面が横向きになります</div>'+
+        '<div style="margin-top:10px;"><button class="pmSub orientBtn" id="btnOrientTitle" type="button">画面：自動</button></div>'+
+        '<div id="rotateHint">※ 画面は端末の向きに自動で追随します（縦持ちは縦画面、横持ちは横画面）。上の「画面」ボタンで手動切替もできます</div>'+
         '<p style="font-size:12px;color:#8f8875;margin-top:12px;">※ 音が出ます。開始から約12秒で男は現れます ― のんびり探索する時間はありません</p>'+
         '</div>';
+      updateOrientUI();
+      document.getElementById('btnOrientTitle').addEventListener('click',cycleOrient);
       document.getElementById('btnStart').addEventListener('click',function(){
         initAudio();
+        /* an OS orientation lock is only a hint and only follows
+           the player's own manual choice: 自動 never asks for one
+           (the layout follows the device instead), and iPhone
+           Safari refuses locks from web pages entirely — the game
+           must play correctly either way, and it does, because
+           layout() never depends on the lock succeeding */
         try{
-          if(screen.orientation&&screen.orientation.lock){
-            var lp=screen.orientation.lock('landscape');
+          if(orientMode!=='auto'&&screen.orientation&&screen.orientation.lock){
+            var lp=screen.orientation.lock(orientMode==='portrait'?'portrait':'landscape');
             if(lp&&lp.catch) lp.catch(function(){});
           }
         }catch(err){}
@@ -5508,7 +5645,10 @@
       setSilent:function(on){ if(G){ G.killer.silent=!!on; G.killer.silentT=on?30:0; if(!on) G.killer.nextSilent=30; } },
       stick:function(){ return {x:stickVec.x,y:stickVec.y}; },
       stageRect:function(){ var r=stage.getBoundingClientRect(); return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,
-        width:r.width,height:r.height, iw:window.innerWidth, ih:window.innerHeight, rotated:ROTATED, cw:CW, ch:CH}; },
+        width:r.width,height:r.height, iw:window.innerWidth, ih:window.innerHeight, rotated:ROTATED, cw:CW, ch:CH,
+        orientMode:orientMode, portrait:PORTRAIT_MODE, fov:camera?camera.fov:null, aspect:camera?camera.aspect:null}; },
+      setOrient:function(m){ setOrientMode(m); },
+      cycleOrient:function(){ cycleOrient(); },
       key:function(k,v){ keys[k]=v; },
       openMap:function(){ openMap(false); },
       closeMap:function(){ closeMap(); },
