@@ -342,34 +342,6 @@
       #stage.portrait #mapBox { flex: 0 1 auto; width: 100%; min-height: 190px; max-height: 52%; }
       #stage.portrait #panic { width: min(430px, 92%); }
 
-      /* ---------- rooftop route check mode ---------- */
-      #checkBar { position: absolute; top: calc(116px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-                  z-index: 6; display: none; align-items: center; gap: 10px; max-width: 94vw;
-                  background: rgba(10,16,11,.88); border: 1px solid rgba(140,220,150,.55); border-radius: 999px;
-                  padding: 6px 8px 6px 16px; }
-      #checkBarText { font-size: 12.5px; font-weight: 700; color: #dff3da; line-height: 1.45; text-shadow: 0 1px 3px #000; }
-      #btnCheckQuit { flex: none; min-height: 34px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
-                      border: 1px solid rgba(220,210,180,.45); background: rgba(20,24,20,.92); color: #e8e4da;
-                      font-size: 12px; font-weight: 700; font-family: inherit; white-space: nowrap; }
-      #stage.portrait #checkBar { top: calc(196px + env(safe-area-inset-top)); }
-      .chkSummary { font-size: 13px; font-weight: 900; letter-spacing: .08em; color: #ffe9b0; margin: 0 auto 12px; text-align: center; }
-      .chkRow { text-align: left; margin: 0 auto 10px; max-width: 520px; background: rgba(255,255,255,.045);
-                border: 1px solid rgba(220,210,180,.16); border-radius: 12px; padding: 10px 14px; }
-      .chkHead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-      .chkNo { font-size: 11px; font-weight: 900; letter-spacing: .12em; color: #ffd98a; white-space: nowrap; }
-      .chkName { font-size: 14.5px; font-weight: 900; color: #efe9da; flex: 1 1 auto; }
-      .chkBadge { font-size: 11.5px; font-weight: 900; letter-spacing: .1em; padding: 3px 10px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
-      .chkBadge.pass { color: #b9f0b0; border-color: rgba(140,220,150,.7); background: rgba(30,80,35,.5); }
-      .chkBadge.fail { color: #ffb3a6; border-color: rgba(255,130,110,.7); background: rgba(90,25,18,.5); }
-      .chkBadge.none { color: #b9b2a0; border-color: rgba(200,190,160,.4); background: rgba(30,30,40,.5); }
-      .chkMeta { font-size: 12px; color: #c9c2b0; line-height: 1.6; margin-top: 3px; }
-      .chkNote { font-size: 12px; color: #ffe9b0; line-height: 1.6; margin-top: 2px; }
-      .chkBtns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-      .chkBtn { min-height: 36px; padding: 7px 13px; border-radius: 999px; cursor: pointer; font-family: inherit;
-                border: 1px solid rgba(220,210,180,.35); background: rgba(14,16,28,.85); color: #e8e4da; font-size: 12px; font-weight: 700; }
-      .chkBtn.go { border-color: rgba(255,215,130,.7); background: rgba(90,67,21,.85); color: #ffe9b0; }
-      .chkBtn:active { filter: brightness(1.35); }
-
       /* ---------- clear cutscenes ---------- */
       /* while a cutscene plays the whole gameplay HUD is gone:
          the film owns the screen, like the cut mode the owner
@@ -413,7 +385,6 @@
         </div>
       </div>
       <div id="stateTag"></div>
-      <div id="checkBar"><span id="checkBarText"></span><button id="btnCheckQuit" type="button">一覧に戻る</button></div>
 
       <div id="stamWrap"><div id="stamLabel">スタミナ</div><div id="stamBar"><div id="stamFill"></div></div></div>
       <div id="objective">館を探索して、脱出の手がかりを探そう</div>
@@ -3651,10 +3622,8 @@
         playPickup(); playRustle();
         banner('カチッ…！ 隠し扉が開いた。奥に梯子が続いている！',3);
         updateObjective();
-        checkOnEvent('roofOpen');
       }else if(it.kind==='ladderUp'){
         stickReset(); startLadderWalk(p,1,2.6); playRustle();
-        checkOnEvent('ladderUp');
       }else if(it.kind==='ladderDown'){
         stickReset(); startLadderWalk(p,-1,2.6); playRustle();
       }else if(it.kind==='ropeInfo'){
@@ -3705,7 +3674,6 @@
           banner('「'+nm+'」を手に入れた！',2.8);
           updateObjective();
           itemPickupTrigger(pt.item);
-          checkOnItem(pt.item);
         }
       }else{
         banner('何もなかった…',1.2);
@@ -3741,7 +3709,6 @@
     }
     function finishEscape(route){
       G.mode='clear'; G.result={route:route};
-      checkOnEscape(route);
       setChaseAudio(false); playClearJingle();
       showEnd(true,route);
     }
@@ -3756,8 +3723,7 @@
        the end screen. Nothing here touches the clear itself:
        the route, the elapsed time and the rank inputs are all
        frozen before the film starts, and finishEscape() runs
-       exactly as it did without the film. The films play in
-       check mode too, since they hang off the same escape hooks.
+       exactly as it did without the film.
        The world outside the shell was never modelled, so each
        film builds its own throwaway set — a dark garden ground
        and shrub silhouettes — and removes it afterwards.
@@ -4222,7 +4188,6 @@
     function caughtGame(reason){
       if(G.mode!=='play') return;
       G.mode='caught'; G.result={reason:reason};
-      checkOnCaught(reason);
       G.flash=1; setChaseAudio(false); playCaughtSound();
       setTimeout(function(){ showEnd(false,reason); },950);
     }
@@ -6039,7 +6004,6 @@
         else if(G.mode==='cutscene'){
           updateCutscene(dt);
         }
-        checkTick();
         elFade.style.opacity=G.fade;
         render(t,dt);
         // adaptive resolution: if frames run long, step the pixel
@@ -6075,7 +6039,6 @@
         '<div class="panelFoot">'+
         '<button class="bigbtn" id="btnStart" type="button">館に入る</button>'+
         '<div style="margin-top:10px;"><button class="pmSub" id="btnHowto" type="button">遊び方</button></div>'+
-        '<div style="margin-top:10px;"><button class="pmSub" id="btnCheckMode" type="button">ルート確認モード</button></div>'+
         '<div style="margin-top:10px;"><button class="pmSub orientBtn" id="btnOrientTitle" type="button">画面：自動</button></div>'+
         '<div id="rotateHint">※ 画面は端末の向きに自動で追随します（縦持ちは縦画面、横持ちは横画面）。上の「画面」ボタンで手動切替もできます</div>'+
         '<p style="font-size:12px;color:#8f8875;margin-top:12px;">※ 音が出ます。開始から約12秒で男は現れます ― のんびり探索する時間はありません</p>'+
@@ -6103,7 +6066,6 @@
         }catch(err){}
         startGame();
       });
-      document.getElementById('btnCheckMode').addEventListener('click',function(){ initAudio(); showCheckList(); });
       document.getElementById('btnHowto').addEventListener('click',function(){ showHowto(); });
     }
     /* ---------- how-to page ----------
@@ -6147,8 +6109,7 @@
        counter is reachable or not. No request retry, ever; the
        timestamp guard only swallows an accidental double-fire
        of the same start (a genuine retry minutes later is a new
-       play and counts as one). Route-check runs are verification,
-       not plays, and never ping. */
+       play and counts as one). */
     var PLAY_COUNT_URL='https://abacus.jasoncameron.dev/hit/kusoge-zukan/horror';
     var lastPlayPingAt=0;
     function pingPlayCount(){
@@ -6161,8 +6122,7 @@
       }catch(e){}
     }
     function startGame(){
-      checkOnGameStart();
-      if(!checkRun) pingPlayCount();
+      pingPlayCount();
       rng=mulberry32(isFinite(seedParam)?seedParam:((Math.random()*1e9)|0));
       newGame();
       G.mode='play';
@@ -6230,307 +6190,6 @@
           '</div><div class="panelFoot"><button class="bigbtn" id="btnRetry" type="button">リトライ</button><br><a class="pmSub zukanLink" href="https://kusoge-site.public-sports-ai-lab.workers.dev/" style="margin-top:12px;text-decoration:none;">図鑑に戻る</a></div>';
       }
       document.getElementById('btnRetry').addEventListener('click',function(){ initAudio(); startGame(); });
-      attachCheckEndUI();
-    }
-
-    /* ============================================================
-       ROUTE CHECK MODE （ルート確認モード)
-       A verification tool kept strictly apart from the normal
-       game. The title screen gains an entry to a stage list for
-       the escape routes — the hidden rooftop route (stages 1-7)
-       plus the front-door and car escapes (stages 8-9); picking a stage starts a fresh
-       run already standing in that stage's opening state (items
-       granted, the hidden door opened, the killer staged on the
-       roof) so each step can be checked without replaying the
-       whole night. Verdicts — 合格 / 不合格 / 未確認 — and the
-       run's random conditions (above all, which nook held the
-       rope this time) are kept in localStorage under their own
-       key. The normal game has no save at all and never reads
-       or writes that key, so the two can never mix; and every
-       hook into the game above is a no-op unless a check run is
-       live, so normal play is untouched.
-       ============================================================ */
-    var CHECK_KEY='midnightMansion.roofCheck.v1';
-    var CHECK_STAGES=[
-      {n:1,name:'ボールペンを入手する',place:'3階・書斎の机',goal:'書斎の机を調べて、ボールペンを手に入れる'},
-      {n:2,name:'壁の穴にボールペンを差す',place:'4階・西の納戸',goal:'ボールペンを持った状態で始まる。小さな穴に差し込んで隠し扉を開ける'},
-      {n:3,name:'隠し扉の梯子を上る',place:'4階・西の納戸',goal:'開いた隠し扉の奥にある梯子を上り始める'},
-      {n:4,name:'屋上に到達する',place:'梯子 → 屋上',goal:'梯子を上り始めの状態で始まる。上り切って屋上に到達する'},
-      {n:5,name:'ロープを入手する',place:'納戸8か所のどこか',goal:'納戸の棚を調べてロープを見つける。置き場所は毎回ランダムで、見つけた場所は結果に記録される'},
-      {n:6,name:'男の突進をかわして撃退する',place:'屋上・壊れた柵の前',goal:'壊れた柵を背に立ち、男の突進をかわして柵から突き落とす'},
-      {n:7,name:'屋上でロープを使って脱出する',place:'屋上・北東の端',goal:'ロープを持った状態で始まる。屋上の北東の端でロープを結んで降り、脱出する'},
-      {n:8,name:'玄関（扉）から脱出する',place:'1階・玄関ホール',goal:'真鍮の鍵と鉄門の鍵を持った状態で始まる。玄関の扉を開けて脱出し、クリア映像を見る'},
-      {n:9,name:'車で脱出する',place:'1階・車庫',goal:'ヒューズと車の鍵を持った状態で始まる。配電盤にヒューズを取り付けてから車に乗り、脱出してクリア映像を見る'}
-    ];
-    var checkRun=0;        // stage number of the live check run (0 = normal play)
-    var checkPending=0;    // stage handed to the next startGame() call
-    var checkDone=false;   // this run's verdict is already recorded
-    var checkRopeLoc='';   // where this run's rope lies (the stage-5 record)
-    var checkRes={};
-    try{ checkRes=JSON.parse(localStorage.getItem(CHECK_KEY)||'{}')||{}; }catch(e){ checkRes={}; }
-    var elCheckBar=document.getElementById('checkBar'),
-        elCheckBarText=document.getElementById('checkBarText');
-    document.getElementById('btnCheckQuit').addEventListener('click',function(){ checkToList(); });
-
-    function checkSave(){ try{ localStorage.setItem(CHECK_KEY,JSON.stringify(checkRes)); }catch(e){} }
-    function checkNow(){
-      var d=new Date(), z=function(v){ return (v<10?'0':'')+v; };
-      return d.getFullYear()+'/'+z(d.getMonth()+1)+'/'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes());
-    }
-    function checkStageDef(n){ for(var i=0;i<CHECK_STAGES.length;i++) if(CHECK_STAGES[i].n===n) return CHECK_STAGES[i]; return null; }
-    function checkRecord(n,status,note){
-      checkRes[n]={s:status,note:note||'',at:checkNow()};
-      checkSave();
-    }
-    function checkMark(n,status){
-      if(status) checkRecord(n,status,'手動で'+(status==='pass'?'合格':'不合格')+'に設定');
-      else { delete checkRes[n]; checkSave(); }
-    }
-    function ropeLocLabel(pt){ return (pt.f+1)+'階・'+(pt.x<W3/2?'西':'東')+'の納戸'; }
-    function checkFindPoint(pred){ var hit=null; G.points.forEach(function(pt){ if(pred(pt)) hit=pt; }); return hit; }
-
-    /* called at the head of every startGame(): a run is a check
-       run only when the stage list armed one just before */
-    function checkOnGameStart(){
-      checkRun=checkPending; checkPending=0; checkDone=false; checkRopeLoc='';
-      if(!checkRun) elCheckBar.style.display='none';
-    }
-    function startCheckStage(n){
-      initAudio();
-      checkPending=n;
-      startGame();
-      applyCheckSetup(n);
-    }
-    function checkTeleport(f,x,z,yaw){
-      var p=G.player;
-      p.stair=null; p.hidden=null; p.entering=null; p.searchT=0; p.searchPoint=null;
-      p.f=f; p.x=x; p.z=z; p.gy=floorY(f); p.y=p.gy; p.yaw=(yaw===undefined?0:yaw); p.pitch=0;
-    }
-    function checkGivePen(){ G.got.pen=true; chips.pen.classList.add('got'); }
-    function checkGiveRope(){ G.got.rope=true; chips.rope.classList.add('got'); }
-    function checkGiveKey(){ G.got.key=true; chips.key.classList.add('got'); }
-    function checkGiveGatekey(){ G.got.gatekey=true; chips.gatekey.classList.add('got'); }
-    function checkGiveFuse(){ G.got.fuse=true; chips.fuse.classList.add('got'); }
-    function checkGiveCarkey(){ G.got.carkey=true; chips.carkey.classList.add('got'); }
-    function checkOpenDoor(){ G.roofOpen=true; if(hiddenDoorGroup) hiddenDoorGroup.rotation.y=-1.85; }
-    function applyCheckSetup(n){
-      var p=G.player;
-      if(n!==6) G.grace=1e9;   // every stage but 6 checks route mechanics: he stays out of them
-      if(n===1){
-        var pt=checkFindPoint(function(q){ return q.item==='pen'; });
-        if(pt) checkTeleport(pt.f,pt.x,Math.min(DEPTH-0.6,pt.z+1.2),0);
-      }else if(n===2){
-        checkGivePen();
-        checkTeleport(3,HATCH_X+0.75,1.9,0);
-      }else if(n===3){
-        checkGivePen(); checkOpenDoor();
-        checkTeleport(3,HATCH_X+0.75,1.9,0);
-      }else if(n===4){
-        checkGivePen(); checkOpenDoor();
-        checkTeleport(3,HATCH_X,1.75,0);
-        startLadderWalk(p,1,2.6);
-      }else if(n===5){
-        var rp=checkFindPoint(function(q){ return q.item==='rope'; });
-        if(rp) checkRopeLoc=ropeLocLabel(rp);
-        checkTeleport(0,W3/2,HALL_D/2,0);
-      }else if(n===6){
-        checkGivePen(); checkOpenDoor();
-        checkTeleport(ROOF_F,(BROKEN_X1+BROKEN_X2)/2,2.7,Math.PI);
-        p.safeT=0.6;
-        setupCheckKiller();
-      }else if(n===7){
-        /* the rope escape itself: she starts on the roof already
-           holding the rope, a step south of the anchor point at
-           the north-east corner, facing it — inside the 2.8m
-           interact radius, so the descent prompt is live at once */
-        checkGivePen(); checkOpenDoor(); checkGiveRope();
-        checkTeleport(ROOF_F,ROPE_SPOT.x,ROPE_SPOT.z+2.2,Math.PI);
-      }else if(n===8){
-        /* the front-door escape: she starts in the entrance hall
-           already holding both keys, a couple of steps north of
-           the door (19.5, 16.67 — it stands in the south wall's
-           opening now), facing it — inside its 3.0m interact
-           radius, so the escape prompt is live at once and the
-           front-door film plays on the tap */
-        checkGiveKey(); checkGiveGatekey();
-        checkTeleport(0,19.5,13.9,Math.PI);
-      }else if(n===9){
-        /* the car escape, from the fuse fitting: she starts in
-           the garage holding the fuse and the car key, just south
-           of the breaker panel (44.06, 7.82) and facing it —
-           inside its 2.6m interact radius, and nearer to it than
-           to the shelf search point beside it, so the first tap
-           fits the fuse; the car (44.42, 11.6) is then a short
-           walk south for the escape and its film */
-        checkGiveFuse(); checkGiveCarkey();
-        checkTeleport(0,44.06,9.2,0);
-      }
-      updateObjective();
-      refreshCheckBar();
-    }
-    /* stage 6's killer: placed on the roof, already hunting, so
-       his charge comes at her in front of the broken fence */
-    function setupCheckKiller(){
-      if(!G||checkRun!==6||G.killer.active) return;
-      if(!killerReady()) return;   // like spawnKiller: he waits for his model to load
-      var k=G.killer, p=G.player;
-      k.active=true; G.spawnDone=true;
-      k.f=ROOF_F; k.x=p.x; k.z=11.6; k.stair=null;
-      k.fallen=false; k.charge=null; k.chargeCD=0; k.pauseT=0; k.appearT=G.elapsed;
-      k.face=Math.atan2(p.x-k.x,p.z-k.z);
-      k.lastSeenX=p.x; k.lastSeenZ=p.z; k.lastSeenF=ROOF_F;
-      if(killerGroup) killerGroup.visible=true;
-      killerSetState('chase');
-    }
-    function checkPass(note){
-      if(!checkRun||checkDone) return;
-      checkDone=true;
-      var full=note||'';
-      if(checkRun===5&&checkRopeLoc) full=(full?full+'／':'')+'ロープの場所：'+checkRopeLoc;
-      checkRecord(checkRun,'pass',full);
-      playPickup();
-      /* no on-screen verdict: a check run must look exactly like
-         normal play (the owner films the rooftop in this mode),
-         so the pass is recorded silently and read back in the
-         stage list afterwards */
-    }
-    function checkOnItem(item){
-      if(!checkRun||checkDone) return;
-      if(checkRun===1&&item==='pen') checkPass('書斎の机からボールペンを入手');
-      else if(checkRun===5&&item==='rope') checkPass('納戸の棚からロープを入手');
-    }
-    function checkOnEvent(kind){
-      if(!checkRun||checkDone) return;
-      if(checkRun===2&&kind==='roofOpen') checkPass('穴にボールペンを差して隠し扉が開いた');
-      else if(checkRun===3&&kind==='ladderUp') checkPass('梯子を上り始めた');
-    }
-    function checkOnEscape(route){
-      if(checkDone) return;
-      if(checkRun===6){
-        checkDone=true;
-        if(route==='defeat') checkRecord(6,'pass','突進をかわして男を突き落とした');
-        else checkRecord(6,'fail','男を撃退せずに脱出した');
-      }else if(checkRun===7){
-        checkDone=true;
-        if(route==='rope') checkRecord(7,'pass','屋上からロープで脱出した');
-        else checkRecord(7,'fail','ロープを使わずに脱出した');
-      }else if(checkRun===8){
-        checkDone=true;
-        if(route==='front') checkRecord(8,'pass','玄関の扉から脱出した');
-        else checkRecord(8,'fail','玄関以外から脱出した');
-      }else if(checkRun===9){
-        checkDone=true;
-        if(route==='car') checkRecord(9,'pass','配電盤にヒューズを取り付け、車で脱出した');
-        else checkRecord(9,'fail','車を使わずに脱出した');
-      }
-    }
-    function checkOnCaught(reason){
-      if(!checkRun||checkDone) return;
-      checkDone=true;
-      checkRecord(checkRun,'fail','捕まって確認失敗'+(reason?'（'+reason+'）':''));
-    }
-    /* per-frame: stage 6's killer may need a deferred entrance,
-       and stages 3/4 complete on the ladder / on arrival. Nothing
-       is drawn for the check mode itself — see refreshCheckBar */
-    function checkTick(){
-      if(!checkRun){ if(elCheckBar.style.display!=='none') elCheckBar.style.display='none'; return; }
-      if(!G||(G.mode!=='play'&&G.mode!=='struggle')){ elCheckBar.style.display='none'; return; }
-      if(checkRun===6&&!G.killer.active) setupCheckKiller();
-      if(!checkDone){
-        var p=G.player;
-        if(checkRun===3&&p.stair&&p.stair.toF===ROOF_F) checkPass('梯子を上り始めた');
-        else if(checkRun===4&&p.f===ROOF_F&&!p.stair) checkPass('屋上に到達した');
-      }
-      refreshCheckBar();
-    }
-    /* the status strip is never shown any more: a check run must
-       be indistinguishable from normal play on screen (the owner
-       films the rooftop in this mode), so verdicts are recorded
-       silently and read back in the stage list. The element and
-       its quit button stay in the DOM, permanently hidden. */
-    function refreshCheckBar(){
-      elCheckBar.style.display='none';
-    }
-    function checkToList(){
-      checkRun=0; checkPending=0;
-      elCheckBar.style.display='none';
-      backToTitle();
-      showCheckList();
-    }
-    /* on the end screen of a check run: the recorded verdict,
-       plus ways back to the same stage or to the list */
-    function attachCheckEndUI(){
-      if(!checkRun) return;
-      var foot=elOverlay.querySelector('.panelFoot');
-      if(!foot) return;
-      var r=checkRes[checkRun];
-      var verdict=r?('この段階の結果：'+(r.s==='pass'?'合格':'不合格')+' として記録しました')
-                   :'この段階の結果は記録されませんでした';
-      var box=document.createElement('div');
-      box.style.marginTop='14px';
-      var head=document.createElement('div');
-      head.style.cssText='font-size:13px;font-weight:700;color:#ffe9b0;margin-bottom:8px;line-height:1.6;';
-      head.textContent='ルート確認モード ― 段階'+checkRun;
-      var sub=document.createElement('div');
-      sub.style.cssText='font-size:12px;font-weight:500;color:#cfc9ba;';
-      sub.textContent=verdict;
-      head.appendChild(sub);
-      var b1=document.createElement('button');
-      b1.type='button'; b1.className='pmSub'; b1.textContent='同じ段階をもう一度';
-      b1.addEventListener('click',function(){ startCheckStage(checkRun); });
-      var b2=document.createElement('button');
-      b2.type='button'; b2.className='pmSub'; b2.textContent='確認一覧に戻る';
-      b2.addEventListener('click',function(){ checkToList(); });
-      box.appendChild(head); box.appendChild(b1);
-      box.appendChild(document.createTextNode(' ')); box.appendChild(b2);
-      foot.appendChild(box);
-    }
-    function showCheckList(){
-      checkRun=0; checkPending=0;
-      elCheckBar.style.display='none';
-      elOverlay.classList.remove('hidden');
-      stage.classList.add('menu');
-      var passN=0, recorded=0, rows='';
-      CHECK_STAGES.forEach(function(def){
-        var r=checkRes[def.n];
-        if(r){ recorded++; if(r.s==='pass') passN++; }
-        var badge=r?(r.s==='pass'?'合格':'不合格'):'未確認';
-        var bcls=r?(r.s==='pass'?'pass':'fail'):'none';
-        rows+='<div class="chkRow">'+
-          '<div class="chkHead"><span class="chkNo">段階'+def.n+'</span><span class="chkName">'+def.name+'</span><span class="chkBadge '+bcls+'">'+badge+'</span></div>'+
-          '<div class="chkMeta">'+def.place+' ― '+def.goal+'</div>'+
-          (r?'<div class="chkNote">'+(r.note?r.note+'　':'')+'（'+r.at+'）</div>':'')+
-          '<div class="chkBtns">'+
-          '<button type="button" class="chkBtn go" data-act="go" data-n="'+def.n+'">この段階を確認する</button>'+
-          '<button type="button" class="chkBtn" data-act="pass" data-n="'+def.n+'">合格にする</button>'+
-          '<button type="button" class="chkBtn" data-act="fail" data-n="'+def.n+'">不合格にする</button>'+
-          (r?'<button type="button" class="chkBtn" data-act="clear" data-n="'+def.n+'">未確認に戻す</button>':'')+
-          '</div></div>';
-      });
-      elOverlay.innerHTML=
-        '<div class="panel">'+
-        '<h1 style="font-size:clamp(22px,4.6vw,34px);">ルート確認モード</h1>'+
-        '<div class="sub">ROUTE CHECK</div>'+
-        '<p class="story">各脱出ルートの段階へ直接移動して確認できます。段階を選ぶと、その段階の開始状態（持ち物・扉・男の配置まで用意済み）で始まります。段階6以外では男は現れません。結果はこの一覧に保存され、通常モードの進行とは混ざりません。</p>'+
-        '<div class="chkSummary">合格 '+passN+' / '+CHECK_STAGES.length+'　・　未確認 '+(CHECK_STAGES.length-recorded)+' / '+CHECK_STAGES.length+'</div>'+
-        rows+
-        '</div>'+
-        '<div class="panelFoot">'+
-        '<button class="bigbtn" id="btnCheckBack" type="button">タイトルに戻る</button>'+
-        '<div style="margin-top:10px;"><button class="pmSub" id="btnCheckReset" type="button">結果をすべて消す</button></div>'+
-        '</div>';
-      var btns=elOverlay.querySelectorAll('.chkBtn');
-      for(var i=0;i<btns.length;i++){
-        btns[i].addEventListener('click',function(){
-          var n=+this.getAttribute('data-n'), act=this.getAttribute('data-act');
-          if(act==='go') startCheckStage(n);
-          else if(act==='pass'){ checkMark(n,'pass'); showCheckList(); }
-          else if(act==='fail'){ checkMark(n,'fail'); showCheckList(); }
-          else if(act==='clear'){ checkMark(n,null); showCheckList(); }
-        });
-      }
-      document.getElementById('btnCheckBack').addEventListener('click',function(){ showTitle(); });
-      document.getElementById('btnCheckReset').addEventListener('click',function(){ checkRes={}; checkSave(); showCheckList(); });
     }
 
     /* ---------- debug hooks (used by the verification harness) ---------- */
@@ -6579,10 +6238,6 @@
       openMap:function(){ openMap(false); },
       closeMap:function(){ closeMap(); },
       mapState:function(){ return {open:mapOpen, floor:mapFloor, fromPause:mapFromPause}; },
-      checkState:function(){ return {run:checkRun, done:checkDone, ropeLoc:checkRopeLoc, results:checkRes}; },
-      openCheckList:function(){ showCheckList(); },
-      startCheck:function(n){ startCheckStage(n); },
-      markCheck:function(n,s){ checkMark(n,s); }
     };
 
     // film grain: one small noise tile, generated once, tiled by CSS
