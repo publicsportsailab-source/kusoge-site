@@ -211,6 +211,16 @@
       #overlay.hidden { display: none; }
       .panel { max-width: 560px; width: 100%; text-align: center; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 4px; touch-action: pan-y; }
       .panelFoot { flex: none; width: 100%; max-width: 560px; text-align: center; padding-top: 10px; }
+      /* ---------- title-screen ad (A8.net, title only) ----------
+         one banner slot at the bottom of the title screen, below
+         every button, labelled PR. It lives inside the title
+         overlay's innerHTML, so it disappears the moment the game
+         starts (overlay hidden) and never appears on the end
+         screens, which render their own markup. */
+      .titleAd { margin-top: 14px; text-align: center; line-height: 0; }
+      .titleAd .prLabel { display: block; font-size: 10px; font-weight: 700; letter-spacing: .22em;
+                          color: rgba(207,201,186,.75); line-height: 1.4; margin-bottom: 4px; }
+      .titleAd img { max-width: 100%; height: auto; }
       .panel h1 { font-family: "Shippori Mincho B1", serif; font-weight: 800; font-size: clamp(26px, 5.6vw, 44px);
                   margin: 0 0 4px; color: #efe6cf; letter-spacing: .06em; text-shadow: 0 0 24px rgba(150,20,20,.55); line-height: 1.3; }
       .panel h1 .red { color: #e0574a; }
@@ -331,6 +341,45 @@
       #stage.portrait #mapTabs { flex-wrap: wrap; justify-content: center; }
       #stage.portrait #mapBox { flex: 0 1 auto; width: 100%; min-height: 190px; max-height: 52%; }
       #stage.portrait #panic { width: min(430px, 92%); }
+
+      /* ---------- rooftop route check mode ---------- */
+      #checkBar { position: absolute; top: calc(116px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+                  z-index: 6; display: none; align-items: center; gap: 10px; max-width: 94vw;
+                  background: rgba(10,16,11,.88); border: 1px solid rgba(140,220,150,.55); border-radius: 999px;
+                  padding: 6px 8px 6px 16px; }
+      #checkBarText { font-size: 12.5px; font-weight: 700; color: #dff3da; line-height: 1.45; text-shadow: 0 1px 3px #000; }
+      #btnCheckQuit { flex: none; min-height: 34px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+                      border: 1px solid rgba(220,210,180,.45); background: rgba(20,24,20,.92); color: #e8e4da;
+                      font-size: 12px; font-weight: 700; font-family: inherit; white-space: nowrap; }
+      #stage.portrait #checkBar { top: calc(196px + env(safe-area-inset-top)); }
+      .chkSummary { font-size: 13px; font-weight: 900; letter-spacing: .08em; color: #ffe9b0; margin: 0 auto 12px; text-align: center; }
+      .chkRow { text-align: left; margin: 0 auto 10px; max-width: 520px; background: rgba(255,255,255,.045);
+                border: 1px solid rgba(220,210,180,.16); border-radius: 12px; padding: 10px 14px; }
+      .chkHead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .chkNo { font-size: 11px; font-weight: 900; letter-spacing: .12em; color: #ffd98a; white-space: nowrap; }
+      .chkName { font-size: 14.5px; font-weight: 900; color: #efe9da; flex: 1 1 auto; }
+      .chkBadge { font-size: 11.5px; font-weight: 900; letter-spacing: .1em; padding: 3px 10px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+      .chkBadge.pass { color: #b9f0b0; border-color: rgba(140,220,150,.7); background: rgba(30,80,35,.5); }
+      .chkBadge.fail { color: #ffb3a6; border-color: rgba(255,130,110,.7); background: rgba(90,25,18,.5); }
+      .chkBadge.none { color: #b9b2a0; border-color: rgba(200,190,160,.4); background: rgba(30,30,40,.5); }
+      .chkMeta { font-size: 12px; color: #c9c2b0; line-height: 1.6; margin-top: 3px; }
+      .chkNote { font-size: 12px; color: #ffe9b0; line-height: 1.6; margin-top: 2px; }
+      .chkBtns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+      .chkBtn { min-height: 36px; padding: 7px 13px; border-radius: 999px; cursor: pointer; font-family: inherit;
+                border: 1px solid rgba(220,210,180,.35); background: rgba(14,16,28,.85); color: #e8e4da; font-size: 12px; font-weight: 700; }
+      .chkBtn.go { border-color: rgba(255,215,130,.7); background: rgba(90,67,21,.85); color: #ffe9b0; }
+      .chkBtn:active { filter: brightness(1.35); }
+
+      /* ---------- clear cutscenes ---------- */
+      /* while a cutscene plays the whole gameplay HUD is gone:
+         the film owns the screen, like the cut mode the owner
+         asked for when filming the rooftop */
+      #stage.cut #hud, #stage.cut #controls, #stage.cut #stamWrap, #stage.cut #objective,
+      #stage.cut #roomTag, #stage.cut #prompt, #stage.cut #banner, #stage.cut #stateTag,
+      #stage.cut #edgeHint, #stage.cut #hideHint, #stage.cut #stick, #stage.cut #panic { opacity: 0 !important; pointer-events: none !important; }
+      #cutSkip { position: absolute; right: calc(14px + env(safe-area-inset-right) + var(--tab-safe, 0px));
+                 bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 9; display: none; pointer-events: none;
+                 font-size: 11.5px; font-weight: 700; letter-spacing: .16em; color: rgba(232,228,218,.62); text-shadow: 0 1px 4px #000; }
     </style>
     <link rel="manifest" href="/manifest.webmanifest" />
 <meta name="theme-color" content="#1c1a15" />
@@ -364,6 +413,7 @@
         </div>
       </div>
       <div id="stateTag"></div>
+      <div id="checkBar"><span id="checkBarText"></span><button id="btnCheckQuit" type="button">一覧に戻る</button></div>
 
       <div id="stamWrap"><div id="stamLabel">スタミナ</div><div id="stamBar"><div id="stamFill"></div></div></div>
       <div id="objective">館を探索して、脱出の手がかりを探そう</div>
@@ -390,6 +440,7 @@
 
       <div id="fadeBlack"></div>
       <div id="flashRed"></div>
+      <div id="cutSkip">タップでスキップ</div>
       <div id="overlay"></div>
       <div id="pauseMenu">
         <div class="pmTitle">一時停止</div>
@@ -520,7 +571,7 @@
     function propZ(t){
       switch(t){
         case 'car': return 4.0;
-        case 'door': return ROOM_D-0.5;
+        case 'door': return ROOM_D+0.07;   // the front door stands IN the south wall's opening, flush with the wall itself
         case 'bed': return 1.5;
         case 'curtain': return 0.32;
         case 'breaker': return 0.22;
@@ -1087,6 +1138,18 @@
     function layout(){
       var w=window.innerWidth,h=window.innerHeight;
       var physPortrait = h>w;
+      // ONE presentation rule for every mode — title, play, the
+      // clear cutscenes and the end screen alike. A film used to
+      // force the device's physical orientation while it played,
+      // so a player on 横固定 (forced landscape: the stage
+      // rotated 90° on a portrait-held phone) saw the picture
+      // jump to upright portrait the moment she cleared, then
+      // jump back to rotated landscape for the end screen — the
+      // owner's report "クリアの時縦画面に変わった", confirmed
+      // on his video: play and end screen in the rotated
+      // landscape presentation, the film alone upright. The
+      // film now keeps exactly the presentation the run was
+      // played in; nothing switches orientation at the clear.
       var wantPortrait = orientMode==='portrait' ? true : (orientMode==='landscape' ? false : physPortrait);
       PORTRAIT_MODE = wantPortrait;
       ROTATED = false;
@@ -1940,10 +2003,23 @@
           var u1=C(0.015,0.015,1.1,0x9aa0a8,-0.08,0.95,0,6); u1.rotation.z=0.16;
           var u2=C(0.015,0.015,0.95,0x7d3038,0.1,0.9,0,6); u2.rotation.z=-0.2; break;
         case 'door':
-          B(1.15,2.35,0.1,0x2a1d12,0,1.18,0);
-          B(0.95,2.2,0.06,0x3a2a1c,0,1.12,0.04);
-          B(0.7,0.8,0.02,0x46351f,0,1.62,0.08); B(0.7,0.8,0.02,0x46351f,0,0.62,0.08);
-          var knob=new THREE.Mesh(new THREE.SphereGeometry(0.05,8,6),mat(0xc9a44f)); knob.position.set(0.38,1.05,0.1); g.add(knob); break;
+          // the front door is a real leaf on a hinge at its west
+          // edge, panelled and knobbed on BOTH faces: it stands
+          // in the opening cut through the ground floor's south
+          // wall, so it reads as a door from the garden side too,
+          // and the front-door cutscene swings it open on its
+          // hinge (userData.pivot) instead of walking her
+          // through a static panel.
+          var piv=new THREE.Group(); piv.position.set(-0.575,0,0); g.add(piv);
+          function DB(w,h,d,c,x,y,z){ var m=new THREE.Mesh(boxGeo(w,h,d),mat(c)); m.position.set(x,y,z); piv.add(m); return m; }
+          DB(1.15,2.42,0.1,0x2a1d12,0.575,1.21,0);
+          DB(0.95,2.26,0.06,0x3a2a1c,0.575,1.15,0.04);
+          DB(0.7,0.8,0.02,0x46351f,0.575,1.66,0.08); DB(0.7,0.8,0.02,0x46351f,0.575,0.64,0.08);
+          DB(0.95,2.26,0.06,0x3a2a1c,0.575,1.15,-0.04);
+          DB(0.7,0.8,0.02,0x46351f,0.575,1.66,-0.08); DB(0.7,0.8,0.02,0x46351f,0.575,0.64,-0.08);
+          var knob1=new THREE.Mesh(new THREE.SphereGeometry(0.05,8,6),mat(0xc9a44f)); knob1.position.set(0.955,1.05,0.1); piv.add(knob1);
+          var knob2=new THREE.Mesh(new THREE.SphereGeometry(0.05,8,6),mat(0xc9a44f)); knob2.position.set(0.955,1.05,-0.1); piv.add(knob2);
+          g.userData.pivot=piv; break;
         case 'car':
           RB(3.1,0.55,1.6,0x232b38,0,0.55,0,0.09);
           RB(1.7,0.5,1.45,0x2b3648,-0.1,1.05,0,0.08);
@@ -2673,13 +2749,34 @@
         // back & front walls (wallpaper) with a darker wainscot band
         boxM(W3,FLOOR_H,0.14,texMat(wallTexPal[f],'wall',20,1),W3/2,fy+FLOOR_H/2,-0.07);
         box(W3,0.95,0.05,0x35272e,W3/2,fy+0.48,0.03);
-        boxM(W3,FLOOR_H,0.14,texMat(wallTexPal[f],'wall',20,1),W3/2,fy+FLOOR_H/2,DEPTH+0.07);
-        box(W3,0.95,0.05,0x35272e,W3/2,fy+0.48,DEPTH-0.03);
+        if(f===0){
+          // the ground floor's south wall is NOT one solid run:
+          // the front door and the garage shutter stand in real
+          // openings cut through it, so leaving the house never
+          // means passing through a wall. The door leaf and the
+          // shutter slats sit in these holes (built with the
+          // props and the garage dressing below), the door gets
+          // a frame proud of both faces, and both openings read
+          // from the garden side as well.
+          var swM=texMat(wallTexPal[f],'wall',20,1);
+          [[0,18.88],[20.12,43.7],[47.3,W3]].forEach(function(sg){
+            boxM(sg[1]-sg[0],FLOOR_H,0.14,swM,(sg[0]+sg[1])/2,fy+FLOOR_H/2,DEPTH+0.07);
+            box(sg[1]-sg[0],0.95,0.05,0x35272e,(sg[0]+sg[1])/2,fy+0.48,DEPTH-0.03);
+          });
+          boxM(1.24,FLOOR_H-2.42,0.14,swM,19.5,fy+2.42+(FLOOR_H-2.42)/2,DEPTH+0.07);   // lintel over the front door
+          boxM(3.6,FLOOR_H-2.9,0.14,swM,45.5,fy+2.9+(FLOOR_H-2.9)/2,DEPTH+0.07);       // lintel over the shutter
+          box(0.12,2.48,0.26,0x241a12,18.85,fy+1.24,DEPTH+0.07);   // the front door's frame
+          box(0.12,2.48,0.26,0x241a12,20.15,fy+1.24,DEPTH+0.07);
+          box(1.42,0.14,0.26,0x241a12,19.5,fy+2.49,DEPTH+0.07);
+        }else{
+          boxM(W3,FLOOR_H,0.14,texMat(wallTexPal[f],'wall',20,1),W3/2,fy+FLOOR_H/2,DEPTH+0.07);
+          box(W3,0.95,0.05,0x35272e,W3/2,fy+0.48,DEPTH-0.03);
+        }
         // panel stiles across the wainscot, so the band reads as
         // framed wood panelling instead of one flat stripe
         for(var wst=1.5;wst<W3;wst+=3){
           box(0.09,0.95,0.02,0x2b1f26,wst,fy+0.48,0.062);
-          box(0.09,0.95,0.02,0x2b1f26,wst,fy+0.48,DEPTH-0.062);
+          if(!(f===0&&((wst>18.8&&wst<20.2)||(wst>43.6&&wst<47.4)))) box(0.09,0.95,0.02,0x2b1f26,wst,fy+0.48,DEPTH-0.062);
         }
         // end walls
         boxM(0.14,FLOOR_H,DEPTH,texMat(wallTexPal[f],'wall',3,1),-0.07,fy+FLOOR_H/2,DEPTH/2);
@@ -2690,11 +2787,13 @@
         // rail caps the wainscot, and the crown line closes the
         // wall against the ceiling
         box(W3,0.15,0.03,0x201812,W3/2,fy+0.075,0.025);
-        box(W3,0.15,0.03,0x201812,W3/2,fy+0.075,DEPTH-0.025);
+        if(f===0){ [[0,18.88],[20.12,43.7],[47.3,W3]].forEach(function(sg){ box(sg[1]-sg[0],0.15,0.03,0x201812,(sg[0]+sg[1])/2,fy+0.075,DEPTH-0.025); }); }
+        else box(W3,0.15,0.03,0x201812,W3/2,fy+0.075,DEPTH-0.025);
         box(0.03,0.15,DEPTH,0x201812,0.025,fy+0.075,DEPTH/2);
         box(0.03,0.15,DEPTH,0x201812,W3-0.025,fy+0.075,DEPTH/2);
         box(W3,0.05,0.055,0x4a3421,W3/2,fy+0.99,0.035);
-        box(W3,0.05,0.055,0x4a3421,W3/2,fy+0.99,DEPTH-0.035);
+        if(f===0){ [[0,18.88],[20.12,43.7],[47.3,W3]].forEach(function(sg){ box(sg[1]-sg[0],0.05,0.055,0x4a3421,(sg[0]+sg[1])/2,fy+0.99,DEPTH-0.035); }); }
+        else box(W3,0.05,0.055,0x4a3421,W3/2,fy+0.99,DEPTH-0.035);
         box(W3,0.1,0.05,0x2c2016,W3/2,fy+FLOOR_H-0.27,0.04);
         box(W3,0.1,0.05,0x2c2016,W3/2,fy+FLOOR_H-0.27,DEPTH-0.04);
         // a carpet rug in the middle of each room (not the garage),
@@ -2714,8 +2813,34 @@
         for(var cix=0;cix<COLS;cix++){
           var rd0=ROOM_DEFS[roomIdx(f,cix)], wx=rd0.c*ROOM_W+ROOM_W/2;
           if(rd0.name==='車庫'){
-            box(3.4,2.2,0.06,0x20242c,wx,fy+1.75,DEPTH-0.06);
-            for(var sy=0;sy<5;sy++) box(3.4,0.05,0.02,0x2c313a,wx,fy+0.85+sy*0.42,DEPTH-0.1);
+            // the garage shutter is a real slatted door standing
+            // IN the opening cut through the south wall (see the
+            // ground-floor wall above), ribbed on both faces so
+            // it reads from the garden as well. Its group's
+            // origin is the top of the opening; the car cutscene
+            // rolls it up by crushing the group's Y scale, which
+            // bunches the slats into the housing over the head.
+            var shutGrp=new THREE.Group();
+            shutGrp.position.set(wx,fy+2.9,DEPTH+0.07);
+            for(var sl=0;sl<10;sl++){
+              var slat=new THREE.Mesh(boxGeo(3.5,0.27,0.05),mat(sl%2?0x272c34:0x20242c));
+              slat.position.set(0,-(sl+0.5)*0.29,0); shutGrp.add(slat);
+              var rib=new THREE.Mesh(boxGeo(3.5,0.045,0.02),mat(0x333842));
+              rib.position.set(0,-(sl+1)*0.29+0.03,0.04); shutGrp.add(rib);
+              var rib2=new THREE.Mesh(boxGeo(3.5,0.045,0.02),mat(0x333842));
+              rib2.position.set(0,-(sl+1)*0.29+0.03,-0.04); shutGrp.add(rib2);
+            }
+            var bbar=new THREE.Mesh(boxGeo(3.5,0.17,0.07),mat(0x14171c));
+            bbar.position.set(0,-2.82,0); shutGrp.add(bbar);
+            floorGroups[f].add(shutGrp); garageShutter=shutGrp;
+            // guide rails up both jambs and the roller housing
+            // over the head, proud of both faces of the wall
+            box(0.1,2.9,0.24,0x2b3038,wx-1.79,fy+1.45,DEPTH+0.07);
+            box(0.1,2.9,0.24,0x2b3038,wx+1.79,fy+1.45,DEPTH+0.07);
+            box(3.9,0.52,0.36,0x1d2126,wx,fy+3.14,DEPTH+0.07);
+          }else if(f===0&&rd0.name==='玄関ホール'){
+            // no window on this stretch of wall: the front door
+            // stands here, in its own opening (see above)
           }else{
             var win=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.7), new THREE.MeshBasicMaterial({color:0x172b4a}));
             win.rotation.y=Math.PI;
@@ -2991,6 +3116,8 @@
             var colB=PROP_COLLIDERS[pr.t]||BLOB_SIZE[pr.t]||[0.5,0.3];
             mesh.add(makeBlob(colB[0]*2+0.55, colB[1]*2+0.55));
             if(pr.t==='breaker') breakerLampMesh=mesh.userData.lamp;
+            if(pr.t==='car') carMesh=mesh;
+            if(pr.t==='door'&&mesh.userData.pivot) frontDoorPivot=mesh.userData.pivot;
             var col=PROP_COLLIDERS[pr.t];
             if(col) colliders[f].push({x1:pp.x-col[0],z1:pp.z-col[1],x2:pp.x+col[0],z2:pp.z+col[1]});
             if(pr.s){
@@ -3236,6 +3363,9 @@
       }
     }
     var breakerLampMesh=null;
+    var carMesh=null;   // the garage car prop group — the car cutscene drives it
+    var frontDoorPivot=null;   // the front door's hinge group — the front cutscene swings it open
+    var garageShutter=null;    // the garage shutter's slat group — the car cutscene rolls it up
     var PROP_COLLIDERS={
       sofa:[0.98,0.5], tv:[0.78,0.3], locker:[0.53,0.31], shoecab:[0.65,0.24],
       toolbox:[0.5,0.26], shelf:[0.66,0.28], bed:[0.88,1.15], dresser:[0.68,0.28],
@@ -3521,8 +3651,10 @@
         playPickup(); playRustle();
         banner('カチッ…！ 隠し扉が開いた。奥に梯子が続いている！',3);
         updateObjective();
+        checkOnEvent('roofOpen');
       }else if(it.kind==='ladderUp'){
         stickReset(); startLadderWalk(p,1,2.6); playRustle();
+        checkOnEvent('ladderUp');
       }else if(it.kind==='ladderDown'){
         stickReset(); startLadderWalk(p,-1,2.6); playRustle();
       }else if(it.kind==='ropeInfo'){
@@ -3573,6 +3705,7 @@
           banner('「'+nm+'」を手に入れた！',2.8);
           updateObjective();
           itemPickupTrigger(pt.item);
+          checkOnItem(pt.item);
         }
       }else{
         banner('何もなかった…',1.2);
@@ -3598,26 +3731,419 @@
       elObj.textContent=txt;
     }
     function escapeGame(route){
+      // every clear now plays its cutscene first (see the
+      // cutscene system below); the end screen — and the rank
+      // it shows — follow afterwards, untouched. The defeat
+      // route never arrives here in play: its cutscene starts
+      // in startFall(), while he is still in the air.
+      if(G.mode==='play'&&route!=='defeat'){ startCutscene(route); return; }
+      finishEscape(route);
+    }
+    function finishEscape(route){
       G.mode='clear'; G.result={route:route};
+      checkOnEscape(route);
       setChaseAudio(false); playClearJingle();
       showEnd(true,route);
     }
+
+    /* ============================================================
+       CLEAR CUTSCENES （クリア映像）
+       Every escape route ends with a short real-time 3D film
+       (~10s) before the end screen: control is taken away, the
+       gameplay HUD hides (stage.cut), and a scripted camera
+       follows scripted tracks for her, the camera, and — on the
+       car route — the car itself. A tap (or any key) skips to
+       the end screen. Nothing here touches the clear itself:
+       the route, the elapsed time and the rank inputs are all
+       frozen before the film starts, and finishEscape() runs
+       exactly as it did without the film. The films play in
+       check mode too, since they hang off the same escape hooks.
+       The world outside the shell was never modelled, so each
+       film builds its own throwaway set — a dark garden ground
+       and shrub silhouettes — and removes it afterwards.
+       Her track: [x, y(feet), z, modelRotY, moving] keys; the
+       camera track: [x,y,z, lookX,lookY,lookZ]; modelRotY is the
+       playerGroup rotation (0 faces +z/south, PI faces -z/north).
+       ============================================================ */
+    var elCutSkip=document.getElementById('cutSkip');
+    // warm key light for the films, created once and parked at
+    // intensity 0 outside them. The house is lit blue (blue
+    // ambient wash + blue moonlight) and the player's torch is
+    // off during a film, so in the dark scenes her ivory dress
+    // sank to navy and her colours changed as the film's camera
+    // moved. This light rides just in front of her, on the
+    // camera side, for every route's film, so she keeps the
+    // colours she has in normal play from first frame to last.
+    var cutLight=null;
+    // how fully she is hanging on the rope (0 on the roof, 1 at
+    // full hang): ramps in as she steps off the parapet, out as
+    // she lands. Drives her raised arms, her sway, and how taut
+    // the rope hangs.
+    function cutHangW(t){
+      if(t<1.9) return 0;
+      if(t<2.35) return (t-1.9)/0.45;
+      if(t<6.95) return 1;
+      if(t<7.5) return 1-(t-6.95)/0.55;
+      return 0;
+    }
+    /* aim a skinned upper arm so the forearm bone points along
+       a world-space direction — the droopArm maths run in
+       reverse, so her hands can be put UP on the rope while she
+       hangs (the Walk clip alone left her stepping in mid-air
+       with her arms swinging at her sides) */
+    function aimArmUp(bone, child, dirX, dirY, dirZ, s){
+      if(!bone||!child||s<=0) return;
+      child.updateWorldMatrix(true,false);
+      bone.getWorldPosition(_mhV1); child.getWorldPosition(_mhV2);
+      _mhV2.sub(_mhV1); if(_mhV2.lengthSq()<1e-8) return; _mhV2.normalize();
+      _mhV3.set(dirX,dirY,dirZ).normalize();
+      _mhQ1.setFromUnitVectors(_mhV2,_mhV3);
+      _mhQ2.identity().slerp(_mhQ1,Math.min(1,s));
+      bone.parent.getWorldQuaternion(_mhQ1);
+      var delta=_mhQ1.clone().invert().multiply(_mhQ2).multiply(_mhQ1);
+      bone.quaternion.premultiply(delta);
+    }
+    /* the rope as a soft curve, rebuilt per frame. Three spans:
+       while she walks to the edge it drapes from the tie point
+       to her hand and drags on the roof (never a straight pole);
+       on the descent the roof span rests over the parapet and
+       the loaded span hangs near-taut but bows and breathes
+       with her sway; once she lets go, the free end slips down,
+       swings, and settles into a slack curve with its tail
+       coiling on the ground. */
+    function buildRopeCurve(cs){
+      var ry=floorY(ROOF_F), t=cs.t;
+      var ax=ROPE_SPOT.x, ay=ry+0.62, az=ROPE_SPOT.z;      // tie point
+      var ex=ROPE_SPOT.x, ey=ry+0.5, ez=-0.3;              // over the parapet edge
+      var hb=t<1.8?0:(t>2.2?1:(t-1.8)/0.4); hb=hb*hb*(3-2*hb);
+      var hx=cs.her.x, hy=cs.her.y+0.95+0.39*hb, hz=cs.her.z+0.15+0.13*hb;   // her hand(s)
+      var pts=[new THREE.Vector3(ax,ay,az)];
+      function span(bx,by,bz,n,sag,sway,ph,clampY){
+        var px=pts[pts.length-1];
+        for(var i=1;i<=n;i++){
+          var u=i/n, s=Math.sin(u*Math.PI);
+          var x=px.x+(bx-px.x)*u + s*Math.sin(t*1.9+ph)*sway;
+          var y=px.y+(by-px.y)*u - s*sag;
+          var z=px.z+(bz-px.z)*u + s*Math.sin(t*1.6+ph*1.7)*sway*0.7;
+          if(clampY!==null&&y<clampY) y=clampY;
+          pts.push(new THREE.Vector3(x,y,z));
+        }
+      }
+      if(t<1.9){
+        span(hx,hy,hz,12,0.34,0.035,0,ry+0.035);
+      }else if(t<7.5){
+        span(ex,ey,ez,4,0.05,0.01,0,null);
+        span(hx,hy,hz,9,0.02,0.02+0.05*cs.hangW,1.7,null);
+      }else{
+        span(ex,ey,ez,4,0.05,0.01,0,null);
+        var lg=Math.min(1,(t-7.5)/0.9);
+        var dx=ex+Math.sin(t*2.1)*0.14*lg*(1-lg*0.4);
+        var dy=1.34*(1-lg)+0.05*lg, dz=-0.62-0.13*lg;
+        span(dx,dy,dz,9,0.02,0.03+0.09*lg,2.6,null);
+        var cw=Math.max(0,Math.min(1,(t-8.5)/0.7));
+        if(cw>0){
+          var coil=[[ex+0.32,0.045,-0.34],[ex+0.64,0.045,-0.6],[ex+0.88,0.045,-0.36]];
+          for(var ci2=0;ci2<coil.length;ci2++){
+            var cp=coil[ci2], lx=dx+(cp[0]-dx)*cw, ly=dy+(cp[1]-dy)*cw, lz=dz+(cp[2]-dz)*cw;
+            pts.push(new THREE.Vector3(lx,ly,lz));
+          }
+        }
+      }
+      var curve=new THREE.CatmullRomCurve3(pts);
+      var geo=new THREE.TubeGeometry(curve,48,0.032,6,false);
+      var old=cs.ropeMesh.geometry;
+      cs.ropeMesh.geometry=geo;
+      if(old) old.dispose();
+    }
+    function cutEval(keys,t){
+      if(!keys||!keys.length) return null;
+      if(t<=keys[0].t) return keys[0].v;
+      for(var i=1;i<keys.length;i++){
+        if(t<=keys[i].t){
+          var a=keys[i-1], b=keys[i], s=(t-a.t)/Math.max(0.001,b.t-a.t);
+          s=s*s*(3-2*s);
+          var out=[];
+          for(var j=0;j<a.v.length;j++) out.push(a.v[j]+(b.v[j]-a.v[j])*s);
+          return out;
+        }
+      }
+      return keys[keys.length-1].v;
+    }
+    var cutUpVec=new THREE.Vector3(0,1,0), cutDirVec=new THREE.Vector3();
+    function cutSeg(mesh,ax,ay,az,bx,by,bz){
+      cutDirVec.set(bx-ax,by-ay,bz-az);
+      var len=cutDirVec.length()||0.001;
+      mesh.position.set((ax+bx)/2,(ay+by)/2,(az+bz)/2);
+      mesh.scale.set(1,len,1);
+      mesh.quaternion.setFromUnitVectors(cutUpVec,cutDirVec.normalize());
+    }
+    function buildCutGroup(route){
+      var g=new THREE.Group();
+      var ground=new THREE.Mesh(new THREE.PlaneGeometry(150,110),
+        new THREE.MeshStandardMaterial({color:0x0c1016,roughness:1,metalness:0}));
+      ground.rotation.x=-Math.PI/2; ground.position.set(W3/2,-0.03,6); ground.receiveShadow=true; g.add(ground);
+      // shrub silhouettes in the garden dark, kept clear of every
+      // route's path (her run north, the car's drive south, the
+      // front-door walk)
+      [[8,-6],[16,-9],[34,-7],[44,-8],[56,-5],[6,24],[13,27],[27,26],[36,28],[54,24],[58,30]].forEach(function(bp){
+        var bush=new THREE.Mesh(new THREE.ConeGeometry(1.1+((bp[0]*7)%10)/9,1.6+((bp[1]*3)%10)/8,7),
+          new THREE.MeshStandardMaterial({color:0x0a120d,roughness:1}));
+        bush.position.set(bp[0],0.7,bp[1]); g.add(bush);
+      });
+      scene.add(g);
+      G.cut.group=g;
+      if(route==='rope'){
+        // the rope is ONE mesh whose tube geometry is rebuilt
+        // every frame from a curved path (see buildRopeCurve):
+        // two straight cylinders read as a rigid rod she was
+        // carrying, never as rope
+        var rm=new THREE.MeshStandardMaterial({color:0x9a8a68,roughness:0.9});
+        var ropeMesh=new THREE.Mesh(new THREE.BufferGeometry(),rm);
+        ropeMesh.frustumCulled=false;
+        g.add(ropeMesh); G.cut.ropeMesh=ropeMesh;
+      }
+    }
+    function startCutscene(route){
+      var p=G.player;
+      G.mode='cutscene';
+      setChaseAudio(false);
+      stickReset();
+      var startRotY=Math.PI-p.yaw, sy=feetYOf(p);
+      var cs={route:route,t:0,dur:10,herPhase:0,hideHer:false,group:null,ropeMesh:null,hangW:0,
+              carKeys:null,carOrig:null,dip:null,fadeIn:0.35,herKeys:null,camKeys:null,
+              her:{x:p.x,y:sy,z:p.z,rotY:startRotY,mv:false},
+              cam:{x:p.x,y:sy+2,z:p.z,lx:p.x,ly:sy+1,lz:p.z}};
+      G.cut=cs;
+      stage.classList.add('cut');
+      layout();   // films keep the run's own presentation (see layout())
+      if(!cutLight){ cutLight=new THREE.PointLight(0xffdfae,0,11,0); scene.add(cutLight); }
+      cutLight.intensity=0;
+      elCutSkip.style.display='block';
+      buildCutGroup(route);
+      if(frontDoorPivot) frontDoorPivot.rotation.y=0;   // both exits start shut
+      if(garageShutter) garageShutter.scale.y=1;
+      var ry=floorY(ROOF_F);
+      if(route==='rope'){
+        // over the parapet at the anchor, down the north face in
+        // the rain, a beat looking up at the house, then she runs
+        cs.herKeys=[
+          {t:0,   v:[p.x,ry,p.z,startRotY,0]},
+          {t:0.9, v:[ROPE_SPOT.x,ry,1.05,Math.PI,1]},
+          {t:1.9, v:[ROPE_SPOT.x,ry-0.85,-0.85,0,1]},
+          {t:6.9, v:[ROPE_SPOT.x,0.1,-0.85,0,1]},
+          {t:7.5, v:[ROPE_SPOT.x,0,-0.85,0,0]},
+          {t:8.5, v:[ROPE_SPOT.x,0,-0.85,0,0]},
+          {t:8.9, v:[ROPE_SPOT.x,0,-1.6,Math.PI,1]},
+          {t:10,  v:[ROPE_SPOT.x-0.7,0,-9.0,Math.PI,1]}
+        ];
+        // the look heights track HER descent (she is at y≈9.4
+        // at t=3.4, ≈6.0 at 4.4, ≈2.7 at 5.4): the old track
+        // kept the camera aimed at roof height mid-descent, so
+        // she slid down out of the bottom of the frame through
+        // blackness. The camera also rides closer now, with the
+        // facade behind her instead of empty dark.
+        cs.camKeys=[
+          {t:0,   v:[46.6,ry+1.7,5.6, ROPE_SPOT.x,ry+0.1,1.2]},
+          {t:1.9, v:[46.0,ry+1.7,-3.4, ROPE_SPOT.x,ry-0.5,-0.6]},
+          {t:3.4, v:[46.1,10.4,-6.8, ROPE_SPOT.x,9.5,-0.85]},
+          {t:5.4, v:[46.2,4.2,-7.0, ROPE_SPOT.x,3.0,-0.85]},
+          {t:6.9, v:[46.3,2.4,-7.2, ROPE_SPOT.x,1.1,-0.85]},
+          {t:8.5, v:[46.5,1.9,-7.0, ROPE_SPOT.x,1.5,-0.7]},
+          {t:10,  v:[46.9,2.3,-6.6, ROPE_SPOT.x-0.4,1.2,-4.5]}
+        ];
+      }else if(route==='front'){
+        // the door leaf swings open as she reaches it (driven
+        // in updateCutscene) and she walks out through the real
+        // opening in the south wall — no more passing through a
+        // static panel. A short dip covers only the camera's
+        // cut from inside to outside; then she walks a few steps
+        // into the garden, turns and looks up at the facade
+        cs.dip=[3.3,3.85];
+        cs.herKeys=[
+          {t:0,    v:[p.x,0,p.z,startRotY,0]},
+          {t:1.5,  v:[19.5,0,15.35,0,1]},
+          {t:2.1,  v:[19.5,0,15.55,0,0]},
+          {t:3.4,  v:[19.5,0,18.6,0,1]},
+          {t:4.9,  v:[19.5,0,DEPTH+5.0,0,1]},
+          {t:5.9,  v:[19.5,0,DEPTH+5.0,Math.PI,0]},
+          {t:10,   v:[19.5,0,DEPTH+5.0,Math.PI,0]}
+        ];
+        cs.camKeys=[
+          {t:0,    v:[16.6,2.0,12.2, 19.5,1.25,15.6]},
+          {t:2.1,  v:[17.3,1.9,13.2, 19.5,1.25,16.3]},
+          {t:3.3,  v:[17.1,1.9,14.6, 19.5,1.3,17.6]},
+          {t:3.45, v:[17.1,1.9,14.8, 19.5,1.3,18.0]},
+          {t:3.85, v:[15.9,2.2,25.8, 19.5,1.5,19.4]},
+          {t:4.9,  v:[15.7,2.3,26.2, 19.5,1.5,20.8]},
+          {t:7.0,  v:[15.9,2.5,26.6, 19.5,3.5,19.5]},
+          {t:10,   v:[16.3,2.7,27.0, 19.5,12.5,17.0]}
+        ];
+      }else if(route==='car'){
+        // she gets in, the shutter rolls up (driven in
+        // updateCutscene), the car turns out of the garage and
+        // drives south through the open shutter — centred on
+        // the opening now, so it clears both jambs — the camera
+        // follows it out through the same opening, and finally
+        // swings back up to the house. No fade dip: nothing is
+        // passed through any more.
+        cs.dur=10.4;
+        if(carMesh) cs.carOrig={pos:carMesh.position.clone(),rot:carMesh.rotation.clone()};
+        cs.herKeys=[
+          {t:0,   v:[p.x,0,p.z,startRotY,0]},
+          {t:1.1, v:[44.0,0,10.55,0,1]},
+          {t:10.4,v:[44.0,0,10.55,0,0]}
+        ];
+        cs.carKeys=[
+          {t:0,   v:[44.42,11.6,0]},
+          {t:1.9, v:[44.42,11.6,0]},
+          {t:3.0, v:[46.2,12.55,-0.55]},
+          {t:3.9, v:[46.3,14.7,-1.35]},
+          {t:4.45,v:[46.3,16.9,-Math.PI/2]},
+          {t:6.5, v:[46.3,25.5,-Math.PI/2]},
+          {t:8.5, v:[46.3,35.5,-Math.PI/2]},
+          {t:10.4,v:[46.3,46.5,-Math.PI/2]}
+        ];
+        cs.camKeys=[
+          {t:0,   v:[40.6,2.3,13.8, 44.4,0.9,11.6]},
+          {t:1.9, v:[41.4,2.2,14.6, 44.8,0.9,11.9]},
+          {t:3.9, v:[42.4,2.5,15.2, 46.3,0.8,14.0]},
+          {t:4.6, v:[44.6,2.1,15.0, 46.3,0.8,17.8]},
+          {t:5.4, v:[44.0,2.6,24.0, 46.3,0.9,21.5]},
+          {t:7.4, v:[40.6,3.5,33.5, 46.3,0.9,27.5]},
+          {t:9.0, v:[41.6,3.8,37.5, 46.3,1.0,33.0]},
+          {t:10.4,v:[42.6,5.2,38.5, 30.0,10.5,16.8]}
+        ];
+      }else if(route==='defeat'){
+        // no fade-in: the film cuts straight onto his fall. She
+        // walks to the broken fence, peers down at him in the
+        // garden dark, then turns to the silent, rainy roof
+        cs.dur=9.8; cs.fadeIn=0;
+        var fx=(BROKEN_X1+BROKEN_X2)/2;
+        cs.herKeys=[
+          {t:0,   v:[p.x,ry,p.z,startRotY,0]},
+          {t:0.6, v:[p.x,ry,p.z,startRotY,0]},
+          {t:4.0, v:[fx,ry,1.2,Math.PI,1]},
+          {t:6.4, v:[fx,ry,1.2,Math.PI,0]},
+          {t:7.2, v:[fx,ry,1.2,0,0]},
+          {t:8.6, v:[fx,ry,3.4,0,1]},
+          {t:9.8, v:[fx,ry,3.4,0,0]}
+        ];
+        cs.camKeys=[
+          {t:0,   v:[21.6,ry+1.9,6.8, fx+0.6,ry-0.4,0.4]},
+          {t:2.2, v:[23.2,14.5,-7.8, fx+0.3,9.0,-2.2]},
+          {t:3.4, v:[24.6,5.5,-8.8, fx+0.2,0.8,-3.4]},
+          {t:4.6, v:[25.4,ry+1.6,-3.6, fx+0.1,ry-0.1,-0.5]},
+          {t:6.0, v:[25.6,ry+1.7,4.8, fx,ry,1.1]},
+          {t:8.6, v:[20.8,ry+2.5,9.8, fx+0.8,ry+0.2,2.2]},
+          {t:9.8, v:[18.6,ry+3.0,13.0, fx+2.5,ry+0.3,2.6]}
+        ];
+      }
+      // unwrap her turns, so she never spins the long way round
+      if(cs.herKeys) for(var ui=1;ui<cs.herKeys.length;ui++){
+        var pv=cs.herKeys[ui-1].v[3];
+        while(cs.herKeys[ui].v[3]-pv>Math.PI) cs.herKeys[ui].v[3]-=Math.PI*2;
+        while(cs.herKeys[ui].v[3]-pv<-Math.PI) cs.herKeys[ui].v[3]+=Math.PI*2;
+      }
+    }
+    function updateCutscene(dt){
+      var cs=G.cut; if(!cs) return;
+      cs.t+=dt;
+      var hv=cutEval(cs.herKeys,cs.t);
+      if(hv){ cs.her.x=hv[0]; cs.her.y=hv[1]; cs.her.z=hv[2]; cs.her.rotY=hv[3]; cs.her.mv=hv[4]>0.5; }
+      if(cs.route==='rope'){
+        // hanging is not walking: kill the step cycle for the
+        // whole descent, and let her pendulum gently on the rope
+        cs.hangW=cutHangW(cs.t);
+        if(cs.t>1.85&&cs.t<7.5) cs.her.mv=false;
+        if(cs.hangW>0){
+          cs.her.x+=Math.sin(cs.t*1.55)*0.055*cs.hangW;
+          cs.her.z+=Math.cos(cs.t*1.22)*0.04*cs.hangW;
+        }
+      }
+      if(cs.her.mv) cs.herPhase+=dt*6.8;
+      var cv=cutEval(cs.camKeys,cs.t);
+      if(cv){ cs.cam.x=cv[0]; cs.cam.y=cv[1]; cs.cam.z=cv[2]; cs.cam.lx=cv[3]; cs.cam.ly=cv[4]; cs.cam.lz=cv[5]; }
+      if(cs.carKeys&&carMesh){
+        var kv=cutEval(cs.carKeys,cs.t);
+        if(kv){ carMesh.position.x=kv[0]; carMesh.position.z=kv[1]; carMesh.rotation.y=kv[2]; }
+      }
+      // the exits themselves move now: the front door swings
+      // open on its hinge as she reaches it (fully open before
+      // she steps through), and the garage shutter rolls up
+      // into its housing before the car reaches the wall line
+      if(cs.route==='front'&&frontDoorPivot){
+        var dop=cs.t<1.45?0:Math.min(1,(cs.t-1.45)/0.8); dop=dop*dop*(3-2*dop);
+        frontDoorPivot.rotation.y=1.85*dop;
+      }
+      if(cs.route==='car'&&garageShutter){
+        var sop=cs.t<2.9?0:Math.min(1,(cs.t-2.9)/0.9); sop=sop*sop*(3-2*sop);
+        garageShutter.scale.y=1-0.88*sop;
+      }
+      if(cs.route==='car') cs.hideHer=cs.t>=1.7;   // she is in the car from here on
+      if(cs.route==='defeat'&&G.killer.fallT>=0) updateFall(dt);   // his fall keeps its own physics
+      if(cs.ropeMesh) buildRopeCurve(cs);
+      // fades: in from black (except defeat, which cuts straight
+      // in), a short mid-film dip on the front route only — the
+      // door itself opens and she walks through its opening, so
+      // the dip now covers nothing but the camera's cut from
+      // inside to outside — and out at the end
+      var f=0;
+      if(cs.fadeIn>0&&cs.t<cs.fadeIn) f=Math.max(f,1-cs.t/cs.fadeIn);
+      if(cs.dip&&cs.t>cs.dip[0]&&cs.t<cs.dip[1]){
+        var ds=(cs.t-cs.dip[0])/(cs.dip[1]-cs.dip[0]);
+        f=Math.max(f,Math.sin(Math.min(1,Math.max(0,ds))*Math.PI));
+      }
+      if(cs.t>cs.dur-0.9) f=Math.max(f,(cs.t-(cs.dur-0.9))/0.9);
+      G.fade=Math.min(1,Math.max(0,f));
+      // the films' warm key light: parked on the camera side of
+      // her (of the car, once she is inside it), fading with the
+      // picture so her colours never shift mid-film
+      if(cutLight){
+        var lx=cs.her.x, ly=cs.her.y+1.25, lz=cs.her.z;
+        if(cs.route==='car'&&carMesh&&cs.t>1.7){ lx=carMesh.position.x; ly=1.0; lz=carMesh.position.z; }
+        var ldx=cs.cam.x-lx, ldy=cs.cam.y-ly, ldz=cs.cam.z-lz;
+        var ldl=Math.sqrt(ldx*ldx+ldy*ldy+ldz*ldz)||1;
+        cutLight.position.set(lx+ldx/ldl*1.8, ly+0.55+ldy/ldl*0.5, lz+ldz/ldl*1.8);
+        cutLight.intensity=2.5*(1-G.fade);
+      }
+      if(cs.t>=cs.dur) finishCutscene();
+    }
+    function finishCutscene(){
+      var cs=G.cut; if(!cs) return;
+      var route=cs.route;
+      if(cs.ropeMesh) cs.ropeMesh.geometry.dispose();
+      if(cs.group) scene.remove(cs.group);
+      if(cutLight) cutLight.intensity=0;
+      if(carMesh&&cs.carOrig){ carMesh.position.copy(cs.carOrig.pos); carMesh.rotation.copy(cs.carOrig.rot); }
+      if(frontDoorPivot) frontDoorPivot.rotation.y=0;   // the exits are shut again for the next run
+      if(garageShutter) garageShutter.scale.y=1;
+      stage.classList.remove('cut');
+      elCutSkip.style.display='none';
+      G.cut=null;
+      if(route==='defeat') G.killer.active=false;
+      G.fade=0;
+      lastVisFloor=-1;   // force the floor culling to re-decide next frame
+      finishEscape(route);
+      layout();   // the same presentation as the film and the run (see layout())
+    }
+    // a tap anywhere (or any key) skips the film; the guard keeps
+    // the very tap that triggered the escape from skipping it
+    stage.addEventListener('pointerdown',function(){
+      if(G&&G.mode==='cutscene'&&G.cut&&G.cut.t>0.5) finishCutscene();
+    });
+    window.addEventListener('keydown',function(){
+      if(G&&G.mode==='cutscene'&&G.cut&&G.cut.t>0.5) finishCutscene();
+    });
     function computeRank(){
       var rate=G.searchedCount/G.totalPoints*100, d=G.struggleCount;
       var route=G.result&&G.result.route;
       // the rooftop endings rank a step above an ordinary escape —
-      // the defeat ending most of all: he is gone for good
-      if(route==='defeat'){
-        if(d<=1&&rate>=40) return 'S';
-        if(d<=3) return 'A';
-        return 'B';
-      }
-      if(route==='rope'){
-        if(d<=1&&rate>=70&&G.elapsed<=420) return 'S';
-        if(d<=3&&rate>=45) return 'A';
-        if(d<=5&&rate>=25) return 'B';
-        return 'C';
-      }
+      // and the defeat ending is the SSS rank outright: he is
+      // gone for good, so dropping him IS the top clear
+      if(route==='defeat') return 'SSS';
+      // the rope descent off the roof is the SS rank: one step
+      // below the defeat ending in the rooftop hierarchy
+      if(route==='rope') return 'SS';
       if(d<=1&&rate>=70&&G.elapsed<=420) return 'S';
       if(d<=3&&rate>=50) return 'A';
       if(d<=5&&rate>=30) return 'B';
@@ -3696,6 +4222,7 @@
     function caughtGame(reason){
       if(G.mode!=='play') return;
       G.mode='caught'; G.result={reason:reason};
+      checkOnCaught(reason);
       G.flash=1; setChaseAudio(false); playCaughtSound();
       setTimeout(function(){ showEnd(false,reason); },950);
     }
@@ -4284,6 +4811,10 @@
       setChaseAudio(false);
       playCrash();
       banner('男が壊れた柵を突き破った…！',2.6);
+      // the defeat clear gets its film too, starting NOW, while
+      // he is still falling — the cutscene driver keeps the fall
+      // integrator running (see updateCutscene)
+      startCutscene('defeat');
     }
     function updateFall(dt){
       var k=G.killer;
@@ -5048,6 +5579,15 @@
         cxp=p.x+fs.x*0.02; cyp=fhY-0.26; czp=p.z+fs.z*0.02;
         yaw=p.yaw; pitch=0.03;
         useLook=true;
+      }else if(G.mode==='cutscene'&&G.cut){
+        // CLEAR CUTSCENE — a fully scripted camera: positions and
+        // look targets are evaluated by updateCutscene, and the
+        // smoothing below is bypassed for it (see the snap after
+        // the smoothing block), so the framing is exact in both
+        // portrait and landscape
+        cxp=G.cut.cam.x; cyp=G.cut.cam.y; czp=G.cut.cam.z;
+        lookTX=G.cut.cam.lx; lookTY=G.cut.cam.ly; lookTZ=G.cut.cam.lz;
+        yaw=p.yaw; pitch=0; useLook=true;
       }else if(third){
         // chase camera: behind and above the player, looking past her
         // toward where she faces; clamped inside the building shell
@@ -5113,6 +5653,10 @@
         var resF=resolveCam(p,camSm.x,camSm.y,camSm.z);
         camSm.x=resF.x; camSm.y=resF.y; camSm.z=resF.z;
       }
+      if(G.mode==='cutscene'&&G.cut){
+        camSm.x=cxp; camSm.y=cyp; camSm.z=czp;
+        lookSm.x=lookTX; lookSm.y=lookTY; lookSm.z=lookTZ;
+      }
       var shX=0, shY=0, shYaw=0;
       if(G.mode==='struggle'){ shX=Math.sin(t*47)*0.02; shY=Math.sin(t*39)*0.015; shYaw=Math.sin(t*43)*0.02; }
       camera.position.set(camSm.x+shX, camSm.y+shY, camSm.z);
@@ -5136,7 +5680,7 @@
         camera.updateProjectionMatrix();
       }
       // flashlight follows possession + toggle
-      var spotGoal=(G.got.light&&G.lightOn&&G.mode!=='title')?10:0;
+      var spotGoal=(G.got.light&&G.lightOn&&G.mode!=='title'&&G.mode!=='cutscene')?10:0;
       spotCur+=(spotGoal-spotCur)*0.25;
       spot.intensity=spotCur*((G&&G.battBoost)?1.45:1);   // fresh batteries throw the beam harder
       glowLight.intensity=(G.got.light&&G.lightOn)?1.3:2.3;
@@ -5261,9 +5805,30 @@
       // and only once Shino's GLB has actually swapped in (pParts.mh)
       // — the code-built scaffold is never displayed in her place
       if(playerGroup){
-        var showP=(G.view==='third'&&G.mode==='play'&&!p.hidden&&!!(pParts&&pParts.mh));
+        var showP=(((G.view==='third'&&G.mode==='play'&&!p.hidden)||G.mode==='cutscene')&&!!(pParts&&pParts.mh)&&!(G.cut&&G.cut.hideHer));
         playerGroup.visible=showP;
-        if(showP){
+        if(showP&&G.mode==='cutscene'&&G.cut){
+          // the film poses her from its own track, whatever the
+          // current view setting is
+          playerGroup.position.set(G.cut.her.x, G.cut.her.y, G.cut.her.z);
+          var cutSwX=0, cutSwZ=0;
+          if(G.cut.route==='rope'&&G.cut.hangW>0){
+            // hanging bodies sway a little on the rope
+            cutSwZ=Math.sin(G.cut.t*1.55+0.7)*0.055*G.cut.hangW;
+            cutSwX=Math.cos(G.cut.t*1.22)*0.035*G.cut.hangW;
+          }
+          playerGroup.rotation.set(cutSwX, G.cut.her.rotY, cutSwZ);
+          if(pParts&&pParts.mh){
+            updateMHAnim(pParts,dt,G.cut.her.mv,G.cut.herPhase);
+            if(G.cut.route==='rope'&&G.cut.hangW>0&&pParts.armL&&pParts.armR){
+              // both hands up on the rope above her head (she
+              // faces the wall, so up and a little toward it)
+              var armS=0.92*G.cut.hangW;
+              aimArmUp(pParts.armL,pParts.armL2, 0.16,0.95,0.30,armS);
+              aimArmUp(pParts.armR,pParts.armR2,-0.16,0.95,0.30,armS);
+            }
+          }
+        }else if(showP){
           playerGroup.position.set(p.x, feetYOf(p)+(p.moving?Math.abs(Math.sin(p.walkPh))*0.02:0), p.z);
           playerGroup.rotation.set(0, Math.PI-p.yaw, 0);
           if(pParts){
@@ -5300,7 +5865,7 @@
       }
       // the first-person viewmodel torch hides while the third-person
       // model (which holds its own torch) is on screen
-      if(torchMesh) torchMesh.visible=!!(G.got.light&&(G.view!=='third'||p.hidden)&&G.mode!=='title');
+      if(torchMesh) torchMesh.visible=!!(G.got.light&&(G.view!=='third'||p.hidden)&&G.mode!=='title'&&G.mode!=='cutscene');
       // search glints: only on the player's floor; a slow ~2.5s
       // breathing pulse in opacity (0.35..0.6) with a matching swell,
       // so unsearched points catch the eye without lighting the room
@@ -5336,7 +5901,15 @@
       }else barrierMark.visible=false;
       // floor culling: only the player's floor and its neighbours draw
       var pf=(G.mode==='title')?3:p.f;
-      if(pf!==lastVisFloor){
+      if(G.mode==='cutscene'){
+        // the scripted camera roams outside the shell and looks
+        // back at the whole facade: every floor (and the roof)
+        // stays drawn for the whole film
+        if(lastVisFloor!==-777){
+          lastVisFloor=-777;
+          for(var cf2=0;cf2<=ROOF_F;cf2++) if(floorGroups[cf2]) floorGroups[cf2].visible=true;
+        }
+      }else if(pf!==lastVisFloor){
         lastVisFloor=pf;
         for(var vf=0;vf<FLOORS;vf++) if(floorGroups[vf]) floorGroups[vf].visible=Math.abs(vf-pf)<=1;
         if(floorGroups[ROOF_F]) floorGroups[ROOF_F].visible=(pf>=FLOORS-1);
@@ -5463,6 +6036,10 @@
           elFlash.style.opacity=G.flash;
           if(G.bannerT>0){ G.bannerT-=dt; if(G.bannerT<=0) elBanner.style.opacity=0; }
         }
+        else if(G.mode==='cutscene'){
+          updateCutscene(dt);
+        }
+        checkTick();
         elFade.style.opacity=G.fade;
         render(t,dt);
         // adaptive resolution: if frames run long, step the pixel
@@ -5514,9 +6091,15 @@
         '</div>'+
         '<div class="panelFoot">'+
         '<button class="bigbtn" id="btnStart" type="button">館に入る</button>'+
+        '<div style="margin-top:10px;"><button class="pmSub" id="btnCheckMode" type="button">ルート確認モード</button></div>'+
         '<div style="margin-top:10px;"><button class="pmSub orientBtn" id="btnOrientTitle" type="button">画面：自動</button></div>'+
         '<div id="rotateHint">※ 画面は端末の向きに自動で追随します（縦持ちは縦画面、横持ちは横画面）。上の「画面」ボタンで手動切替もできます</div>'+
         '<p style="font-size:12px;color:#8f8875;margin-top:12px;">※ 音が出ます。開始から約12秒で男は現れます ― のんびり探索する時間はありません</p>'+
+        '<div class="titleAd"><span class="prLabel">PR</span>'+
+        '<a href="https://px.a8.net/svt/ejp?a8mat=4BIK89+7PG1GA+2QOI+C1DUP" rel="nofollow">'+
+        '<img border="0" width="320" height="50" alt="" src="https://www20.a8.net/svt/bgt?aid=261206505466&wid=002&eno=01&mid=s00000012789002022000&mc=1"></a>'+
+        '<img border="0" width="1" height="1" src="https://www16.a8.net/0.gif?a8mat=4BIK89+7PG1GA+2QOI+C1DUP" alt="">'+
+        '</div>'+
         '</div>';
       updateOrientUI();
       document.getElementById('btnOrientTitle').addEventListener('click',cycleOrient);
@@ -5536,8 +6119,32 @@
         }catch(err){}
         startGame();
       });
+      document.getElementById('btnCheckMode').addEventListener('click',function(){ initAudio(); showCheckList(); });
+    }
+    /* ---------- play counter ----------
+       One fire-and-forget GET per real play start, so the zukan
+       can show how many times the game has been played. The
+       response is never awaited and every failure is swallowed:
+       the game must start and play exactly the same whether the
+       counter is reachable or not. No request retry, ever; the
+       timestamp guard only swallows an accidental double-fire
+       of the same start (a genuine retry minutes later is a new
+       play and counts as one). Route-check runs are verification,
+       not plays, and never ping. */
+    var PLAY_COUNT_URL='https://abacus.jasoncameron.dev/hit/kusoge-zukan/horror';
+    var lastPlayPingAt=0;
+    function pingPlayCount(){
+      var now=Date.now();
+      if(now-lastPlayPingAt<3000) return;
+      lastPlayPingAt=now;
+      try{
+        var p=fetch(PLAY_COUNT_URL,{method:'GET',mode:'no-cors',keepalive:true,cache:'no-store'});
+        if(p&&p.catch) p.catch(function(){});
+      }catch(e){}
     }
     function startGame(){
+      checkOnGameStart();
+      if(!checkRun) pingPlayCount();
       rng=mulberry32(isFinite(seedParam)?seedParam:((Math.random()*1e9)|0));
       newGame();
       G.mode='play';
@@ -5605,6 +6212,307 @@
           '</div><div class="panelFoot"><button class="bigbtn" id="btnRetry" type="button">リトライ</button><br><a class="pmSub zukanLink" href="https://kusoge-site.public-sports-ai-lab.workers.dev/" style="margin-top:12px;text-decoration:none;">図鑑に戻る</a></div>';
       }
       document.getElementById('btnRetry').addEventListener('click',function(){ initAudio(); startGame(); });
+      attachCheckEndUI();
+    }
+
+    /* ============================================================
+       ROUTE CHECK MODE （ルート確認モード)
+       A verification tool kept strictly apart from the normal
+       game. The title screen gains an entry to a stage list for
+       the escape routes — the hidden rooftop route (stages 1-7)
+       plus the front-door and car escapes (stages 8-9); picking a stage starts a fresh
+       run already standing in that stage's opening state (items
+       granted, the hidden door opened, the killer staged on the
+       roof) so each step can be checked without replaying the
+       whole night. Verdicts — 合格 / 不合格 / 未確認 — and the
+       run's random conditions (above all, which nook held the
+       rope this time) are kept in localStorage under their own
+       key. The normal game has no save at all and never reads
+       or writes that key, so the two can never mix; and every
+       hook into the game above is a no-op unless a check run is
+       live, so normal play is untouched.
+       ============================================================ */
+    var CHECK_KEY='midnightMansion.roofCheck.v1';
+    var CHECK_STAGES=[
+      {n:1,name:'ボールペンを入手する',place:'3階・書斎の机',goal:'書斎の机を調べて、ボールペンを手に入れる'},
+      {n:2,name:'壁の穴にボールペンを差す',place:'4階・西の納戸',goal:'ボールペンを持った状態で始まる。小さな穴に差し込んで隠し扉を開ける'},
+      {n:3,name:'隠し扉の梯子を上る',place:'4階・西の納戸',goal:'開いた隠し扉の奥にある梯子を上り始める'},
+      {n:4,name:'屋上に到達する',place:'梯子 → 屋上',goal:'梯子を上り始めの状態で始まる。上り切って屋上に到達する'},
+      {n:5,name:'ロープを入手する',place:'納戸8か所のどこか',goal:'納戸の棚を調べてロープを見つける。置き場所は毎回ランダムで、見つけた場所は結果に記録される'},
+      {n:6,name:'男の突進をかわして撃退する',place:'屋上・壊れた柵の前',goal:'壊れた柵を背に立ち、男の突進をかわして柵から突き落とす'},
+      {n:7,name:'屋上でロープを使って脱出する',place:'屋上・北東の端',goal:'ロープを持った状態で始まる。屋上の北東の端でロープを結んで降り、脱出する'},
+      {n:8,name:'玄関（扉）から脱出する',place:'1階・玄関ホール',goal:'真鍮の鍵と鉄門の鍵を持った状態で始まる。玄関の扉を開けて脱出し、クリア映像を見る'},
+      {n:9,name:'車で脱出する',place:'1階・車庫',goal:'ヒューズと車の鍵を持った状態で始まる。配電盤にヒューズを取り付けてから車に乗り、脱出してクリア映像を見る'}
+    ];
+    var checkRun=0;        // stage number of the live check run (0 = normal play)
+    var checkPending=0;    // stage handed to the next startGame() call
+    var checkDone=false;   // this run's verdict is already recorded
+    var checkRopeLoc='';   // where this run's rope lies (the stage-5 record)
+    var checkRes={};
+    try{ checkRes=JSON.parse(localStorage.getItem(CHECK_KEY)||'{}')||{}; }catch(e){ checkRes={}; }
+    var elCheckBar=document.getElementById('checkBar'),
+        elCheckBarText=document.getElementById('checkBarText');
+    document.getElementById('btnCheckQuit').addEventListener('click',function(){ checkToList(); });
+
+    function checkSave(){ try{ localStorage.setItem(CHECK_KEY,JSON.stringify(checkRes)); }catch(e){} }
+    function checkNow(){
+      var d=new Date(), z=function(v){ return (v<10?'0':'')+v; };
+      return d.getFullYear()+'/'+z(d.getMonth()+1)+'/'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes());
+    }
+    function checkStageDef(n){ for(var i=0;i<CHECK_STAGES.length;i++) if(CHECK_STAGES[i].n===n) return CHECK_STAGES[i]; return null; }
+    function checkRecord(n,status,note){
+      checkRes[n]={s:status,note:note||'',at:checkNow()};
+      checkSave();
+    }
+    function checkMark(n,status){
+      if(status) checkRecord(n,status,'手動で'+(status==='pass'?'合格':'不合格')+'に設定');
+      else { delete checkRes[n]; checkSave(); }
+    }
+    function ropeLocLabel(pt){ return (pt.f+1)+'階・'+(pt.x<W3/2?'西':'東')+'の納戸'; }
+    function checkFindPoint(pred){ var hit=null; G.points.forEach(function(pt){ if(pred(pt)) hit=pt; }); return hit; }
+
+    /* called at the head of every startGame(): a run is a check
+       run only when the stage list armed one just before */
+    function checkOnGameStart(){
+      checkRun=checkPending; checkPending=0; checkDone=false; checkRopeLoc='';
+      if(!checkRun) elCheckBar.style.display='none';
+    }
+    function startCheckStage(n){
+      initAudio();
+      checkPending=n;
+      startGame();
+      applyCheckSetup(n);
+    }
+    function checkTeleport(f,x,z,yaw){
+      var p=G.player;
+      p.stair=null; p.hidden=null; p.entering=null; p.searchT=0; p.searchPoint=null;
+      p.f=f; p.x=x; p.z=z; p.gy=floorY(f); p.y=p.gy; p.yaw=(yaw===undefined?0:yaw); p.pitch=0;
+    }
+    function checkGivePen(){ G.got.pen=true; chips.pen.classList.add('got'); }
+    function checkGiveRope(){ G.got.rope=true; chips.rope.classList.add('got'); }
+    function checkGiveKey(){ G.got.key=true; chips.key.classList.add('got'); }
+    function checkGiveGatekey(){ G.got.gatekey=true; chips.gatekey.classList.add('got'); }
+    function checkGiveFuse(){ G.got.fuse=true; chips.fuse.classList.add('got'); }
+    function checkGiveCarkey(){ G.got.carkey=true; chips.carkey.classList.add('got'); }
+    function checkOpenDoor(){ G.roofOpen=true; if(hiddenDoorGroup) hiddenDoorGroup.rotation.y=-1.85; }
+    function applyCheckSetup(n){
+      var p=G.player;
+      if(n!==6) G.grace=1e9;   // every stage but 6 checks route mechanics: he stays out of them
+      if(n===1){
+        var pt=checkFindPoint(function(q){ return q.item==='pen'; });
+        if(pt) checkTeleport(pt.f,pt.x,Math.min(DEPTH-0.6,pt.z+1.2),0);
+      }else if(n===2){
+        checkGivePen();
+        checkTeleport(3,HATCH_X+0.75,1.9,0);
+      }else if(n===3){
+        checkGivePen(); checkOpenDoor();
+        checkTeleport(3,HATCH_X+0.75,1.9,0);
+      }else if(n===4){
+        checkGivePen(); checkOpenDoor();
+        checkTeleport(3,HATCH_X,1.75,0);
+        startLadderWalk(p,1,2.6);
+      }else if(n===5){
+        var rp=checkFindPoint(function(q){ return q.item==='rope'; });
+        if(rp) checkRopeLoc=ropeLocLabel(rp);
+        checkTeleport(0,W3/2,HALL_D/2,0);
+      }else if(n===6){
+        checkGivePen(); checkOpenDoor();
+        checkTeleport(ROOF_F,(BROKEN_X1+BROKEN_X2)/2,2.7,Math.PI);
+        p.safeT=0.6;
+        setupCheckKiller();
+      }else if(n===7){
+        /* the rope escape itself: she starts on the roof already
+           holding the rope, a step south of the anchor point at
+           the north-east corner, facing it — inside the 2.8m
+           interact radius, so the descent prompt is live at once */
+        checkGivePen(); checkOpenDoor(); checkGiveRope();
+        checkTeleport(ROOF_F,ROPE_SPOT.x,ROPE_SPOT.z+2.2,Math.PI);
+      }else if(n===8){
+        /* the front-door escape: she starts in the entrance hall
+           already holding both keys, a couple of steps north of
+           the door (19.5, 16.67 — it stands in the south wall's
+           opening now), facing it — inside its 3.0m interact
+           radius, so the escape prompt is live at once and the
+           front-door film plays on the tap */
+        checkGiveKey(); checkGiveGatekey();
+        checkTeleport(0,19.5,13.9,Math.PI);
+      }else if(n===9){
+        /* the car escape, from the fuse fitting: she starts in
+           the garage holding the fuse and the car key, just south
+           of the breaker panel (44.06, 7.82) and facing it —
+           inside its 2.6m interact radius, and nearer to it than
+           to the shelf search point beside it, so the first tap
+           fits the fuse; the car (44.42, 11.6) is then a short
+           walk south for the escape and its film */
+        checkGiveFuse(); checkGiveCarkey();
+        checkTeleport(0,44.06,9.2,0);
+      }
+      updateObjective();
+      refreshCheckBar();
+    }
+    /* stage 6's killer: placed on the roof, already hunting, so
+       his charge comes at her in front of the broken fence */
+    function setupCheckKiller(){
+      if(!G||checkRun!==6||G.killer.active) return;
+      if(!killerReady()) return;   // like spawnKiller: he waits for his model to load
+      var k=G.killer, p=G.player;
+      k.active=true; G.spawnDone=true;
+      k.f=ROOF_F; k.x=p.x; k.z=11.6; k.stair=null;
+      k.fallen=false; k.charge=null; k.chargeCD=0; k.pauseT=0; k.appearT=G.elapsed;
+      k.face=Math.atan2(p.x-k.x,p.z-k.z);
+      k.lastSeenX=p.x; k.lastSeenZ=p.z; k.lastSeenF=ROOF_F;
+      if(killerGroup) killerGroup.visible=true;
+      killerSetState('chase');
+    }
+    function checkPass(note){
+      if(!checkRun||checkDone) return;
+      checkDone=true;
+      var full=note||'';
+      if(checkRun===5&&checkRopeLoc) full=(full?full+'／':'')+'ロープの場所：'+checkRopeLoc;
+      checkRecord(checkRun,'pass',full);
+      playPickup();
+      /* no on-screen verdict: a check run must look exactly like
+         normal play (the owner films the rooftop in this mode),
+         so the pass is recorded silently and read back in the
+         stage list afterwards */
+    }
+    function checkOnItem(item){
+      if(!checkRun||checkDone) return;
+      if(checkRun===1&&item==='pen') checkPass('書斎の机からボールペンを入手');
+      else if(checkRun===5&&item==='rope') checkPass('納戸の棚からロープを入手');
+    }
+    function checkOnEvent(kind){
+      if(!checkRun||checkDone) return;
+      if(checkRun===2&&kind==='roofOpen') checkPass('穴にボールペンを差して隠し扉が開いた');
+      else if(checkRun===3&&kind==='ladderUp') checkPass('梯子を上り始めた');
+    }
+    function checkOnEscape(route){
+      if(checkDone) return;
+      if(checkRun===6){
+        checkDone=true;
+        if(route==='defeat') checkRecord(6,'pass','突進をかわして男を突き落とした');
+        else checkRecord(6,'fail','男を撃退せずに脱出した');
+      }else if(checkRun===7){
+        checkDone=true;
+        if(route==='rope') checkRecord(7,'pass','屋上からロープで脱出した');
+        else checkRecord(7,'fail','ロープを使わずに脱出した');
+      }else if(checkRun===8){
+        checkDone=true;
+        if(route==='front') checkRecord(8,'pass','玄関の扉から脱出した');
+        else checkRecord(8,'fail','玄関以外から脱出した');
+      }else if(checkRun===9){
+        checkDone=true;
+        if(route==='car') checkRecord(9,'pass','配電盤にヒューズを取り付け、車で脱出した');
+        else checkRecord(9,'fail','車を使わずに脱出した');
+      }
+    }
+    function checkOnCaught(reason){
+      if(!checkRun||checkDone) return;
+      checkDone=true;
+      checkRecord(checkRun,'fail','捕まって確認失敗'+(reason?'（'+reason+'）':''));
+    }
+    /* per-frame: stage 6's killer may need a deferred entrance,
+       and stages 3/4 complete on the ladder / on arrival. Nothing
+       is drawn for the check mode itself — see refreshCheckBar */
+    function checkTick(){
+      if(!checkRun){ if(elCheckBar.style.display!=='none') elCheckBar.style.display='none'; return; }
+      if(!G||(G.mode!=='play'&&G.mode!=='struggle')){ elCheckBar.style.display='none'; return; }
+      if(checkRun===6&&!G.killer.active) setupCheckKiller();
+      if(!checkDone){
+        var p=G.player;
+        if(checkRun===3&&p.stair&&p.stair.toF===ROOF_F) checkPass('梯子を上り始めた');
+        else if(checkRun===4&&p.f===ROOF_F&&!p.stair) checkPass('屋上に到達した');
+      }
+      refreshCheckBar();
+    }
+    /* the status strip is never shown any more: a check run must
+       be indistinguishable from normal play on screen (the owner
+       films the rooftop in this mode), so verdicts are recorded
+       silently and read back in the stage list. The element and
+       its quit button stay in the DOM, permanently hidden. */
+    function refreshCheckBar(){
+      elCheckBar.style.display='none';
+    }
+    function checkToList(){
+      checkRun=0; checkPending=0;
+      elCheckBar.style.display='none';
+      backToTitle();
+      showCheckList();
+    }
+    /* on the end screen of a check run: the recorded verdict,
+       plus ways back to the same stage or to the list */
+    function attachCheckEndUI(){
+      if(!checkRun) return;
+      var foot=elOverlay.querySelector('.panelFoot');
+      if(!foot) return;
+      var r=checkRes[checkRun];
+      var verdict=r?('この段階の結果：'+(r.s==='pass'?'合格':'不合格')+' として記録しました')
+                   :'この段階の結果は記録されませんでした';
+      var box=document.createElement('div');
+      box.style.marginTop='14px';
+      var head=document.createElement('div');
+      head.style.cssText='font-size:13px;font-weight:700;color:#ffe9b0;margin-bottom:8px;line-height:1.6;';
+      head.textContent='ルート確認モード ― 段階'+checkRun;
+      var sub=document.createElement('div');
+      sub.style.cssText='font-size:12px;font-weight:500;color:#cfc9ba;';
+      sub.textContent=verdict;
+      head.appendChild(sub);
+      var b1=document.createElement('button');
+      b1.type='button'; b1.className='pmSub'; b1.textContent='同じ段階をもう一度';
+      b1.addEventListener('click',function(){ startCheckStage(checkRun); });
+      var b2=document.createElement('button');
+      b2.type='button'; b2.className='pmSub'; b2.textContent='確認一覧に戻る';
+      b2.addEventListener('click',function(){ checkToList(); });
+      box.appendChild(head); box.appendChild(b1);
+      box.appendChild(document.createTextNode(' ')); box.appendChild(b2);
+      foot.appendChild(box);
+    }
+    function showCheckList(){
+      checkRun=0; checkPending=0;
+      elCheckBar.style.display='none';
+      elOverlay.classList.remove('hidden');
+      stage.classList.add('menu');
+      var passN=0, recorded=0, rows='';
+      CHECK_STAGES.forEach(function(def){
+        var r=checkRes[def.n];
+        if(r){ recorded++; if(r.s==='pass') passN++; }
+        var badge=r?(r.s==='pass'?'合格':'不合格'):'未確認';
+        var bcls=r?(r.s==='pass'?'pass':'fail'):'none';
+        rows+='<div class="chkRow">'+
+          '<div class="chkHead"><span class="chkNo">段階'+def.n+'</span><span class="chkName">'+def.name+'</span><span class="chkBadge '+bcls+'">'+badge+'</span></div>'+
+          '<div class="chkMeta">'+def.place+' ― '+def.goal+'</div>'+
+          (r?'<div class="chkNote">'+(r.note?r.note+'　':'')+'（'+r.at+'）</div>':'')+
+          '<div class="chkBtns">'+
+          '<button type="button" class="chkBtn go" data-act="go" data-n="'+def.n+'">この段階を確認する</button>'+
+          '<button type="button" class="chkBtn" data-act="pass" data-n="'+def.n+'">合格にする</button>'+
+          '<button type="button" class="chkBtn" data-act="fail" data-n="'+def.n+'">不合格にする</button>'+
+          (r?'<button type="button" class="chkBtn" data-act="clear" data-n="'+def.n+'">未確認に戻す</button>':'')+
+          '</div></div>';
+      });
+      elOverlay.innerHTML=
+        '<div class="panel">'+
+        '<h1 style="font-size:clamp(22px,4.6vw,34px);">ルート確認モード</h1>'+
+        '<div class="sub">ROUTE CHECK</div>'+
+        '<p class="story">各脱出ルートの段階へ直接移動して確認できます。段階を選ぶと、その段階の開始状態（持ち物・扉・男の配置まで用意済み）で始まります。段階6以外では男は現れません。結果はこの一覧に保存され、通常モードの進行とは混ざりません。</p>'+
+        '<div class="chkSummary">合格 '+passN+' / '+CHECK_STAGES.length+'　・　未確認 '+(CHECK_STAGES.length-recorded)+' / '+CHECK_STAGES.length+'</div>'+
+        rows+
+        '</div>'+
+        '<div class="panelFoot">'+
+        '<button class="bigbtn" id="btnCheckBack" type="button">タイトルに戻る</button>'+
+        '<div style="margin-top:10px;"><button class="pmSub" id="btnCheckReset" type="button">結果をすべて消す</button></div>'+
+        '</div>';
+      var btns=elOverlay.querySelectorAll('.chkBtn');
+      for(var i=0;i<btns.length;i++){
+        btns[i].addEventListener('click',function(){
+          var n=+this.getAttribute('data-n'), act=this.getAttribute('data-act');
+          if(act==='go') startCheckStage(n);
+          else if(act==='pass'){ checkMark(n,'pass'); showCheckList(); }
+          else if(act==='fail'){ checkMark(n,'fail'); showCheckList(); }
+          else if(act==='clear'){ checkMark(n,null); showCheckList(); }
+        });
+      }
+      document.getElementById('btnCheckBack').addEventListener('click',function(){ showTitle(); });
+      document.getElementById('btnCheckReset').addEventListener('click',function(){ checkRes={}; checkSave(); showCheckList(); });
     }
 
     /* ---------- debug hooks (used by the verification harness) ---------- */
@@ -5652,7 +6560,11 @@
       key:function(k,v){ keys[k]=v; },
       openMap:function(){ openMap(false); },
       closeMap:function(){ closeMap(); },
-      mapState:function(){ return {open:mapOpen, floor:mapFloor, fromPause:mapFromPause}; }
+      mapState:function(){ return {open:mapOpen, floor:mapFloor, fromPause:mapFromPause}; },
+      checkState:function(){ return {run:checkRun, done:checkDone, ropeLoc:checkRopeLoc, results:checkRes}; },
+      openCheckList:function(){ showCheckList(); },
+      startCheck:function(n){ startCheckStage(n); },
+      markCheck:function(n,s){ checkMark(n,s); }
     };
 
     // film grain: one small noise tile, generated once, tiled by CSS
