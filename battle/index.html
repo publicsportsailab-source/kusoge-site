@@ -100,7 +100,7 @@ body.rotated .char-card .st{display:none}
 body.rotated .char-card .nm{font-size:12.5px}
 body.rotated .char-card .ds{font-size:10px}
 body.rotated .sec-lbl{display:none}
-body.rotated .rooms{gap:5px;margin:3px 0 1px}
+body.rotated .rooms{gap:5px;margin:3px 0 1px;grid-template-columns:repeat(6,1fr)}
 body.rotated .room-card{padding:3px 2px}
 body.rotated .room-card .tag{display:none}
 body.rotated .room-card .nm{font-size:11.5px}
@@ -142,6 +142,11 @@ body.rotated .bestline{display:block;font-size:11px;margin-top:3px}
 .room-card.tag{font-size:10px;font-weight:800;margin-top:2px;line-height:1.35}
 .room-card.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,90,31,.25);background:var(--panel)}
 .sec-lbl{font-size:12px;font-weight:900;letter-spacing:.05em;margin-top:10px}
+.title-ad{margin:16px auto 2px;text-align:center;max-width:320px}
+.title-ad .pr{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.1em;margin-bottom:5px}
+.title-ad a{display:block;line-height:0}
+.title-ad a img{display:block;width:100%;height:auto}
+body.rotated .title-ad{margin-top:10px}
 .bestline{font-size:12.5px;font-weight:800;color:var(--muted);margin-top:8px}
 .bestline b{color:var(--accent)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
@@ -322,6 +327,12 @@ body.rotated .topbar{right:8px}
 <div class="sp" id="charSpecials"></div>
 </details>
 <p style="font-size:12px">スマホ：左の十字キー（メニューの「操作」でスティックに切替可・選択は保存されます）で移動と攻撃の方向指定（下＝急降下／ロッカー近くでは隠れる、上＝ジャンプ、上保持＋攻撃ボタン＝上攻撃優先、左右2回押し＝ダッシュ）、ジャンプは⬆ボタンでも可、右のボタンはダイヤモンド配置（上＝必殺技／右＝攻撃／下＝ジャンプ／左＝シールド、左上＝スマッシュ）。アプリ内で画面が回らない場合は「横画面モード」を使ってください。PC：矢印キー・A D移動（左右2回押し＝ダッシュ）、Space ジャンプ（↑キーもジャンプ、↑保持＋Jで上攻撃）、J 攻撃（方向キー＋Jで方向攻撃）、K 長押しで溜めスマッシュ、L 必殺技、U シールド</p>
+<div class="title-ad" id="titleAd">
+<div class="pr">PR</div>
+<a href="https://px.a8.net/svt/ejp?a8mat=4BIK89+7PG1GA+2QOI+C1DUP" rel="nofollow">
+<img border="0" width="320" height="50" alt="" src="https://www20.a8.net/svt/bgt?aid=261206505466&wid=002&eno=01&mid=s00000012789002022000&mc=1"></a>
+<img border="0" width="1" height="1" src="https://www16.a8.net/0.gif?a8mat=4BIK89+7PG1GA+2QOI+C1DUP" alt="">
+</div>
 </div>
 </div>
 
@@ -943,7 +954,22 @@ function spawnChests(){
     }
   }
 }
+var _playPingLast=0;
+function pingPlayCount(){
+  var now=Date.now();
+  if(now-_playPingLast<1500) return;
+  _playPingLast=now;
+  try{
+    var url='https://abacus.jasoncameron.dev/hit/kusoge-zukan/battle';
+    if(window.fetch){
+      fetch(url,{method:'GET',mode:'no-cors',cache:'no-store',keepalive:true}).catch(function(){});
+    }else{
+      var img=new Image(); img.src=url+'?_='+now;
+    }
+  }catch(e){}
+}
 function startGame(){
+  pingPlayCount();
   diff=parseFloat(document.getElementById('diffSel').value);
   fighters=[]; projectiles=[]; particles=[]; texts=[]; waves=[]; bombs=[]; ripples=[]; placements=[]; lastHit={};
   bestCounted=false;
