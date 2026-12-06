@@ -359,6 +359,8 @@
   .gcard h3{margin:1px 0 2px;font-size:.98rem;line-height:1.35}
   .gcard .gmeta{margin:0;font-size:.78rem;color:var(--ink-2)}
   .gcard.done .thumb{background:var(--ink);color:var(--yellow);font-size:2.6rem}
+  .gcard .thumb.thumb-photo{display:block;padding:0;background:var(--ink)}
+  .gcard .thumb.thumb-photo img{width:100%;height:100%;object-fit:cover;display:block}
   .gcard .gtag{
     margin-top:auto;padding-top:10px;
   }
@@ -733,7 +735,7 @@
 
     <div class="game-grid">
       <article class="gcard done">
-        <div class="thumb" aria-hidden="true">館</div>
+        <div class="thumb thumb-photo"><img src="assets/horror.jpg" alt="真夜中の洋館 ― 主人公とハサミ男の対峙シーン" /></div>
         <div class="gbody">
           <span class="gno dot">No.001</span>
           <h3>真夜中の洋館 ― ハサミ男からの脱出</h3>
