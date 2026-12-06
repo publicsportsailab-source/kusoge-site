@@ -308,6 +308,10 @@
   .playcount .pc-label{font-weight:900;font-size:.92rem}
   .playcount .pc-num{font-family:"DotGothic16",sans-serif;font-size:1.7rem;line-height:1;font-weight:400}
   .playcount .pc-note{font-size:.8rem;color:var(--ink-2);flex-basis:100%}
+  .gcard .playcount{margin:10px 0 2px;padding:8px 10px}
+  .gcard .playcount .pc-label{font-size:.82rem}
+  .gcard .playcount .pc-num{font-size:1.3rem}
+  .gcard .playcount .pc-note{font-size:.72rem}
 
   /* ---------- ranking ---------- */
   .rank-card{
@@ -529,6 +533,11 @@
           <h3>吹っ飛ばし対戦</h3>
           <p class="genre">ジャンル：吹っ飛ばし対戦（バトロワ）</p>
           <p class="desc">吹っ飛ばして落とす対戦ゲーム。マンション型ステージ（4階×3部屋）を縦横に動き回り、宝箱で武器を育てて、エリアが縮む中で最後の1人を目指します。4キャラとオリジナルBGM付きで、こちらも作り途中です。</p>
+          <div class="playcount">
+            <span class="pc-label">▶ 遊ばれた回数</span>
+            <b class="pc-num"><span data-count-for="battle">―</span> 回</b>
+            <span class="pc-note">ゲームを始めるたびに1回カウントされます。集計は2026年12月6日から始めました。</span>
+          </div>
           <div class="play-note">
             <b>▶ 遊び方</b>
             遊ぶ時は、ライブラリにある「吹っ飛ばし対戦」のスペースから開いてください。ゲーム本体は独立したスペースとして残っていて、この図鑑は入口のまとめです。
@@ -734,6 +743,11 @@
           <h3>真夜中の洋館 ― ハサミ男からの脱出</h3>
           <p class="gmeta">ホラー脱出 ― 2026年12月6日 完成</p>
           <p class="gmeta">4階建ての洋館を探索し、ハサミ男から隠れて逃げながら脱出を目指すゲーム。完成後も修正は継続中です。</p>
+          <div class="playcount">
+            <span class="pc-label">▶ 遊ばれた回数</span>
+            <b class="pc-num"><span data-count-for="horror">―</span> 回</b>
+            <span class="pc-note">集計は2026年12月6日から始めました。</span>
+          </div>
           <div class="gtag"><a class="btn play-link" href="https://kusoge-site.public-sports-ai-lab.workers.dev/horror/" target="_blank" rel="noopener">▶ 遊ぶ</a></div>
         </div>
       </article>
@@ -805,27 +819,22 @@
   <section aria-labelledby="rank-h">
     <div class="sec-head">
       <h2 id="rank-h">人気ランキング</h2>
-      <p>「遊ばれた回数」が貯まったら、ここに順位が付きます。</p>
+      <p>完成品・作り途中を問わず、全ゲームを「遊ばれた回数」の多い順に並べています。</p>
     </div>
 
-    <div class="rank-card">
-      <div class="rank-row">
+    <div class="rank-card" id="rankList">
+      <div class="rank-row" data-game="horror" data-no="1">
         <div class="rank-pos dot">1位</div>
-        <div class="info"><b>真夜中の洋館 ― ハサミ男からの脱出</b><span>No.001 ― 完成品（今のところ対象はこの1本だけです）</span></div>
-        <div class="rank-count"><b>―</b><span>遊ばれた回数</span></div>
+        <div class="info"><b>真夜中の洋館 ― ハサミ男からの脱出</b><span>No.001 ― 完成品</span></div>
+        <div class="rank-count"><b data-count-for="horror">―</b><span>遊ばれた回数</span></div>
       </div>
-      <div class="rank-row">
+      <div class="rank-row" data-game="battle" data-no="2">
         <div class="rank-pos dot">2位</div>
-        <div class="info"><b>？？？</b><span>まだ対象のゲームがありません</span></div>
-        <div class="rank-count"><b>―</b><span>遊ばれた回数</span></div>
-      </div>
-      <div class="rank-row">
-        <div class="rank-pos dot">3位</div>
-        <div class="info"><b>？？？</b><span>まだ対象のゲームがありません</span></div>
-        <div class="rank-count"><b>―</b><span>遊ばれた回数</span></div>
+        <div class="info"><b>吹っ飛ばし対戦</b><span>No.002 ― 作り途中</span></div>
+        <div class="rank-count"><b data-count-for="battle">―</b><span>遊ばれた回数</span></div>
       </div>
     </div>
-    <p class="shelf-note">※ ランキングは完成品が公開されてから集計します。完成品は1本になったばかりで回数はまだ集計前ですが、各カードの「遊ばれた回数」がそのまま順位の元になります。</p>
+    <p class="shelf-note">※ 集計は2026年12月6日から始めました。回数はページを開くたびに最新の数字を取りに行き、多い順に並び替わります。同数のときは図鑑の番号順です。</p>
   </section>
 
   <section aria-label="園長の道具箱">
@@ -938,6 +947,56 @@
       });
     }
     if (location.hash === '#done') showPanel('panel-done');
+
+    /* ---- 遊ばれた回数カウンター（Abacus） ---- */
+    var COUNTER_URLS = {
+      horror: 'https://abacus.jasoncameron.dev/get/kusoge-zukan/horror',
+      battle: 'https://abacus.jasoncameron.dev/get/kusoge-zukan/battle'
+    };
+    var playCounts = { horror: null, battle: null };
+    var countsSettled = 0;
+
+    function paintCount(key){
+      var v = playCounts[key];
+      var text = (v === null) ? '―' : String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      var els = document.querySelectorAll('[data-count-for="' + key + '"]');
+      for (var i = 0; i < els.length; i++) els[i].textContent = text;
+    }
+    function sortRanking(){
+      var list = document.getElementById('rankList');
+      if (!list) return;
+      var rows = Array.prototype.slice.call(list.querySelectorAll('.rank-row'));
+      rows.sort(function(a, b){
+        var ca = playCounts[a.getAttribute('data-game')];
+        var cb = playCounts[b.getAttribute('data-game')];
+        ca = (ca === null) ? -1 : ca;
+        cb = (cb === null) ? -1 : cb;
+        if (cb !== ca) return cb - ca;
+        return Number(a.getAttribute('data-no')) - Number(b.getAttribute('data-no'));
+      });
+      for (var i = 0; i < rows.length; i++){
+        rows[i].querySelector('.rank-pos').textContent = (i + 1) + '位';
+        list.appendChild(rows[i]);
+      }
+    }
+    function fetchCount(key){
+      function settle(v){
+        playCounts[key] = v;
+        paintCount(key);
+        countsSettled++;
+        if (countsSettled >= 2) sortRanking();
+      }
+      if (!window.fetch){ settle(null); return; }
+      fetch(COUNTER_URLS[key])
+        .then(function(res){ return res.json(); })
+        .then(function(data){
+          var v = (data && typeof data.value === 'number' && isFinite(data.value)) ? data.value : 0;
+          settle(v);
+        })
+        .catch(function(){ settle(null); });
+    }
+    fetchCount('horror');
+    fetchCount('battle');
 
     var adSlots = document.querySelectorAll('[data-ad-slot]');
     for (var s = 0; s < adSlots.length; s++){
