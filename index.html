@@ -130,6 +130,8 @@
   @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
   @media (prefers-reduced-motion: reduce){ .badge::before{animation:none} }
   .badge.wip{background:var(--teal);color:#fff}
+  .badge.done{background:var(--ink);color:var(--yellow)}
+  .badge.done::before{background:var(--yellow)}
   .badge.vote{background:var(--ink);color:var(--bg)}
   .badge.vote::before{background:var(--yellow)}
   .wip-list{display:grid;gap:18px}
@@ -204,6 +206,8 @@
   .slot.growing .tag{background:var(--red);color:#fff;border-color:var(--line)}
   .slot.wip-slot .no{background:var(--teal-bg)}
   .slot.wip-slot .tag{background:var(--teal);color:#fff;border-color:var(--line)}
+  .slot.done-slot .no{background:var(--ink);color:var(--yellow)}
+  .slot.done-slot .tag{background:var(--ink);color:var(--yellow);border-color:var(--line)}
   .slot.voting .no{background:var(--surface-2)}
   .slot.voting .tag{background:var(--ink);color:var(--bg);border-color:var(--line)}
   .slot.empty{opacity:.75}
@@ -354,6 +358,15 @@
   .gcard .gno{font-family:"DotGothic16",sans-serif;font-size:.78rem;color:var(--ink-2)}
   .gcard h3{margin:1px 0 2px;font-size:.98rem;line-height:1.35}
   .gcard .gmeta{margin:0;font-size:.78rem;color:var(--ink-2)}
+  .gcard.done .thumb{background:var(--ink);color:var(--yellow);font-size:2.6rem}
+  .gcard .gtag{
+    margin-top:auto;padding-top:10px;
+  }
+  .gcard .gtag span{
+    display:inline-block;font-size:.75rem;font-weight:900;
+    padding:4px 9px;border-radius:999px;border:2px solid var(--line);
+    background:var(--ink);color:var(--yellow);
+  }
   .gcard.empty{box-shadow:none}
   .gcard.empty .thumb{border-bottom-style:dashed}
   .gcard.ad{background:var(--surface-2);border-style:dashed;box-shadow:none}
@@ -408,44 +421,52 @@
     <p class="lead">みんなのコメントを採用して、1からゲームを育てる「クソゲー育成所」。ゲームは<strong>作り途中のものも含めて</strong>、この図鑑に番号付きで1本ずつ登録されていきます。完成したら、そのまま完成品として並びます。</p>
 
     <div class="stats" aria-label="図鑑の状況">
-      <div class="stat"><b>0</b><span>完成したゲーム</span></div>
-      <div class="stat hot"><b>2</b><span>作り途中</span></div>
+      <div class="stat hot"><b>1</b><span>完成したゲーム</span></div>
+      <div class="stat"><b>1</b><span>作り途中</span></div>
       <div class="stat"><b>No.004</b><span>次の登録番号</span></div>
     </div>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="ページ切り替え">
     <button type="button" class="tab" role="tab" id="tab-top" aria-selected="true" aria-controls="panel-top" data-panel="panel-top">図鑑トップ</button>
-    <button type="button" class="tab" role="tab" id="tab-done" aria-selected="false" aria-controls="panel-done" data-panel="panel-done">完成品一覧 <span class="cnt">0本</span></button>
+    <button type="button" class="tab" role="tab" id="tab-done" aria-selected="false" aria-controls="panel-done" data-panel="panel-done">完成品一覧 <span class="cnt">1本</span></button>
   </nav>
 
   <div id="panel-top" role="tabpanel" aria-labelledby="tab-top">
+
+  <!-- 完成品 -->
+  <section aria-labelledby="done-top-h">
+    <div class="sec-head">
+      <h2 id="done-top-h">完成品</h2>
+      <p>完成したゲームです。「完成」は状態の表示で、完成したあとも修正は続けます。</p>
+    </div>
+
+    <article class="now-card">
+      <div class="bar">
+        <span class="no dot">No.001</span>
+        <span class="badge done">完成</span>
+      </div>
+      <div class="now-body">
+        <h3>真夜中の洋館 ― ハサミ男からの脱出</h3>
+        <p class="genre">ジャンル：ホラー脱出</p>
+        <p class="desc">4階建ての洋館を探索し、追跡者からロッカーなどに隠れて逃げながら、脱出の鍵と道具を探すゲーム。見つかれば連打で振りほどけます。この図鑑で最初の完成品になりました。「完成」は今の状態を示すもので、完成後もバグ修正やバランス調整は続けていきます。</p>
+        <a class="btn" href="horror/">▶ 遊ぶ</a>
+        <div class="play-note">
+          <b>▶ 遊び方</b>
+          上のボタンからそのまま遊べます。
+        </div>
+      </div>
+    </article>
+  </section>
 
   <!-- 作り途中 -->
   <section aria-labelledby="wip-h">
     <div class="sec-head">
       <h2 id="wip-h">作り途中リスト</h2>
-      <p>すでに作り始めたゲームたち。ゲームが増えたら置き場所は増やさず、この図鑑の中で番号だけを増やしていきます。</p>
+      <p>すでに作り始めたゲームたち。ゲームが増えたら置き場所は増やさず、この図鑑の中で番号だけを増やしていきます。真夜中の洋館（No.001）は完成したので、上の「完成品」に移りました。</p>
     </div>
 
     <div class="wip-list">
-      <article class="now-card wip">
-        <div class="bar">
-          <span class="no dot">No.001</span>
-          <span class="badge wip">作り途中</span>
-        </div>
-        <div class="now-body">
-          <h3>真夜中の洋館 ― ハサミ男からの脱出</h3>
-          <p class="genre">ジャンル：ホラー脱出</p>
-          <p class="desc">4階建ての洋館を探索し、追跡者からロッカーなどに隠れて逃げながら、脱出の鍵と道具を探すゲーム。見つかれば連打で振りほどけます。難易度やステージの広さはまだ調整中で、作り途中の1本です。</p>
-          <a class="btn" href="horror/">▶ 遊ぶ（作り途中バージョン）</a>
-          <div class="play-note">
-            <b>▶ 遊び方</b>
-            上のボタンからそのまま遊べます。まだ作り途中のバージョンなので、仕様や難易度はどんどん変わります。
-          </div>
-        </div>
-      </article>
-
       <article class="now-card wip">
         <div class="bar">
           <span class="no dot">No.002</span>
@@ -516,10 +537,10 @@
     </div>
 
     <div class="shelf" role="list">
-      <div class="slot wip-slot" role="listitem">
+      <div class="slot done-slot" role="listitem">
         <div class="no dot">No.001</div>
-        <div class="info"><b>真夜中の洋館 ― ハサミ男からの脱出</b><span>ホラー脱出 ― 作り途中</span></div>
-        <span class="tag">作り途中</span>
+        <div class="info"><b>真夜中の洋館 ― ハサミ男からの脱出</b><span>ホラー脱出 ― 完成（完成後も修正は継続中）</span></div>
+        <span class="tag">完成</span>
       </div>
       <div class="slot wip-slot" role="listitem">
         <div class="no dot">No.002</div>
@@ -537,7 +558,7 @@
         <span class="tag">空き</span>
       </div>
     </div>
-    <p class="shelf-note">※ 完成品はまだ0本です。作り途中が2本、投票中が1本並んでいます。ゲームが増えても増えるのはこの棚の番号だけで、置き場所はこの図鑑のままです。</p>
+    <p class="shelf-note">※ 完成品が1本、作り途中が1本、投票中が1本並んでいます。ゲームが増えても増えるのはこの棚の番号だけで、置き場所はこの図鑑のままです。</p>
   </section>
 
   <!-- 見本カード -->
@@ -613,7 +634,7 @@
     <div class="rank-card">
       <div class="rank-row">
         <div class="rank-pos dot">1位</div>
-        <div class="info"><b>？？？</b><span>まだ対象のゲームがありません</span></div>
+        <div class="info"><b>真夜中の洋館 ― ハサミ男からの脱出</b><span>No.001 ― 完成品（今のところ対象はこの1本だけです）</span></div>
         <div class="rank-count"><b>―</b><span>遊ばれた回数</span></div>
       </div>
       <div class="rank-row">
@@ -627,7 +648,7 @@
         <div class="rank-count"><b>―</b><span>遊ばれた回数</span></div>
       </div>
     </div>
-    <p class="shelf-note">※ ランキングは完成品が公開されてから集計します。今は完成0本なので空欄ですが、各カードの「遊ばれた回数」がそのまま順位の元になります。</p>
+    <p class="shelf-note">※ ランキングは完成品が公開されてから集計します。完成品は1本になったばかりで回数はまだ集計前ですが、各カードの「遊ばれた回数」がそのまま順位の元になります。</p>
   </section>
 
   <!-- 育て方 -->
@@ -665,6 +686,10 @@
         <div class="ic dot">7</div>
         <div><b>遊ばれた回数を見える化する</b><p>完成カードには「遊ばれた回数」を表示します。数字が貯まってきたら、その回数で人気ランキングも出します。</p></div>
       </div>
+      <div class="rule">
+        <div class="ic dot">8</div>
+        <div><b>「完成」でも修正は続く</b><p>完成は状態の表示で、そこで手を止める合図ではありません。バグ直しやバランス調整は完成後も続けていき、直した内容は図鑑の表記にも反映します。</p></div>
+      </div>
     </div>
   </section>
 
@@ -678,15 +703,17 @@
       <h2 id="done-h">完成品一覧</h2>
       <p>完成したゲームがサムネイルで並ぶ棚です。</p>
     </div>
-    <p class="done-lead">まだ完成品は0本です。1本目が完成したら、ここにサムネイル＋タイトル＋「遊ぶ」ボタンのカードが、完成した順に上から並んでいきます。下の枠は、その並び方のイメージです。</p>
+    <p class="done-lead">完成品は1本です。完成した順に上から並んでいます。「完成」は状態の表示で、完成後も修正は続けられます。下の空き枠は、これから増える完成品の並び方のイメージです。</p>
 
     <div class="game-grid">
-      <article class="gcard empty">
-        <div class="thumb" aria-hidden="true">?</div>
+      <article class="gcard done">
+        <div class="thumb" aria-hidden="true">館</div>
         <div class="gbody">
-          <span class="gno dot">No.---</span>
-          <h3>？？？</h3>
-          <p class="gmeta">完成したら、ここにサムネイルとタイトルが入ります</p>
+          <span class="gno dot">No.001</span>
+          <h3>真夜中の洋館 ― ハサミ男からの脱出</h3>
+          <p class="gmeta">ホラー脱出 ― 2026年12月6日 完成</p>
+          <p class="gmeta">完成後も修正は継続中です。</p>
+          <div class="gtag"><span>完成</span></div>
         </div>
       </article>
       <article class="gcard empty">
@@ -765,7 +792,7 @@
 
 </div>
 
-<div id="toast" role="status" aria-live="polite">これは見本カードです。1本目が完成したら、本物の「遊ぶ」ボタンが付きます。</div>
+<div id="toast" role="status" aria-live="polite">これは見本カードです。本物の完成品は「完成品一覧」タブに並んでいます。</div>
 
 <script>
   (function(){
@@ -778,7 +805,7 @@
       timer = setTimeout(function(){ toast.classList.remove('show'); }, 2800);
     }
     document.getElementById('samplePlay').addEventListener('click', function(){
-      showToast('これは見本カードです。1本目が完成したら、本物の「遊ぶ」ボタンが付きます。');
+      showToast('これは見本カードです。本物の完成品は「完成品一覧」タブに並んでいます。');
     });
     var links = document.querySelectorAll('[data-advisor-link]');
     for (var i = 0; i < links.length; i++){
