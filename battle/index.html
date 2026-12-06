@@ -146,7 +146,7 @@ body.rotated .bestline{display:block;font-size:11px;margin-top:3px}
 .title-ad .pr{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.1em;margin-bottom:5px}
 .title-ad a{display:block;line-height:0}
 .title-ad a img{display:block;width:100%;height:auto}
-body.rotated .title-ad{margin-top:10px}
+body.rotated .title-ad{margin-top:6px;max-width:260px}
 .bestline{font-size:12.5px;font-weight:800;color:var(--muted);margin-top:8px}
 .bestline b{color:var(--accent)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
@@ -159,6 +159,14 @@ select{border:1px solid var(--line);background:var(--panel2);color:var(--ink);bo
 .help{margin:12px auto 0;max-width:1060px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.8;color:var(--muted)}
 .help b{color:var(--ink)}
 .help kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2.5px;border-radius:6px;padding:1px 7px;font-family:inherit;font-weight:800;color:var(--ink);font-size:12px}
+.howto-sheet{max-width:640px}
+.howto-sheet .help{margin:12px 0 0;max-width:none}
+body.rotated #howtoOverlay .sheet p{display:block}
+body.rotated #howtoOverlay .rules{display:grid}
+body.rotated #howtoOverlay .cmdlist{display:block}
+body.rotated #howtoOverlay .sec-lbl{display:block}
+body.rotated #howtoOverlay .help{display:block}
+
 .result-rank{font-size:44px;font-weight:900;line-height:1}
 .result-rank small{font-size:18px}
 .statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
@@ -272,13 +280,6 @@ body.rotated .topbar{right:8px}
 <div class="overlay" id="menuOverlay">
 <div class="sheet">
 <h1>スマッシュ<span class="x">×</span>バトロワ<br>マンション決戦</h1>
-<p>4階建てマンション（12部屋）に6人で入り、宝箱で武器を育てながら戦うバトロワ。強い吹っ飛びで壁を割って穴を開け、修復される前に外へ押し出せばKO。毒は部屋ごとにバラバラに発生し、順番は秘密。見えるのは自分のいる部屋だけです。</p>
-<div class="rules">
-<div class="rule"><b>🧱 壁破壊と二段KO</b>壁は攻撃を当ててもヒビが進む。床・天井が割れるのは、下攻撃が当たった時と強い吹っ飛びの体当たりの時だけ（弱い衝突は跳ね返る）。穴は10秒で修復され、直るまでは軽い吹っ飛びでも抜けられる。1階の床だけは絶対に壊れない。</div>
-<div class="rule"><b>☠ 毒は部屋ごと</b>毒は部屋単位でバラバラに発生し（隣接蔓延ではない・順番は秘密）、床からじわじわ満ちてダメージも増えていく（上限あり）。最後は1部屋だけが安置。毒の薄い部屋なら数%のダメージで突っ切れる。1階は開始直後から薄い毒と霧。</div>
-<div class="rule"><b>👀 隠れて奇襲</b>見えるのは自分のいる部屋だけ。各部屋のロッカーに隠れると敵から見えなくなる（下入力で即時）。敵も「見えている相手」にしか反応しない。近くの敵は画面端の気配表示と足音で察知。ただし毒の部屋ではロッカー内に毒が充満して外より痛い。ロッカーは攻撃で吹っ飛ばしたり、持ち上げて投げたりでき、中の敵は衝撃で放り出される。</div>
-<div class="rule"><b>🏆 決戦</b>階段と吹き抜けシャフトで階を移動。右上のミニマップで各部屋の毒の濃さが分かり、残り2人になると全員の位置も表示される。宝箱の場所も中身も毎試合フルランダム。</div>
-</div>
 <div class="sec-lbl">キャラクター選択（CPUはランダム）</div>
 <div class="chars" id="charGrid"></div>
 <div class="sec-lbl">スタート部屋（タップで選択）</div>
@@ -302,7 +303,31 @@ body.rotated .topbar{right:8px}
 <button class="btn primary" id="startBtn" type="button">🏢 マンションでバトル開始</button>
 </div>
 <div class="row">
-<button class="btn ghost" id="rotBtn2" type="button">🔄 横画面モードにする（アプリで回転できない時用）</button>
+<button class="btn ghost" id="howtoBtn" type="button" style="flex:1">📖 遊び方</button>
+<button class="btn ghost" id="rotBtn2" type="button" style="flex:1">🔄 横画面モードにする（アプリで回転できない時用）</button>
+</div>
+<div class="title-ad" id="titleAd">
+<div class="pr">PR</div>
+<a href="https://px.a8.net/svt/ejp?a8mat=4BIK89+7PG1GA+2QOI+C1DUP" rel="nofollow">
+<img border="0" width="320" height="50" alt="" src="https://www20.a8.net/svt/bgt?aid=261206505466&wid=002&eno=01&mid=s00000012789002022000&mc=1"></a>
+<img border="0" width="1" height="1" src="https://www16.a8.net/0.gif?a8mat=4BIK89+7PG1GA+2QOI+C1DUP" alt="">
+</div>
+</div>
+</div>
+
+
+<div class="overlay hidden" id="howtoOverlay">
+<div class="sheet howto-sheet">
+<h1 style="font-size:22px">遊び方</h1>
+<div class="row" style="margin-top:6px">
+<button class="btn ghost" id="howtoBackBtnTop" type="button">← タイトルに戻る</button>
+</div>
+<p>4階建てマンション（12部屋）に6人で入り、宝箱で武器を育てながら戦うバトロワ。強い吹っ飛びで壁を割って穴を開け、修復される前に外へ押し出せばKO。毒は部屋ごとにバラバラに発生し、順番は秘密。見えるのは自分のいる部屋だけです。</p>
+<div class="rules">
+<div class="rule"><b>🧱 壁破壊と二段KO</b>壁は攻撃を当ててもヒビが進む。床・天井が割れるのは、下攻撃が当たった時と強い吹っ飛びの体当たりの時だけ（弱い衝突は跳ね返る）。穴は10秒で修復され、直るまでは軽い吹っ飛びでも抜けられる。1階の床だけは絶対に壊れない。</div>
+<div class="rule"><b>☠ 毒は部屋ごと</b>毒は部屋単位でバラバラに発生し（隣接蔓延ではない・順番は秘密）、床からじわじわ満ちてダメージも増えていく（上限あり）。最後は1部屋だけが安置。毒の薄い部屋なら数%のダメージで突っ切れる。1階は開始直後から薄い毒と霧。</div>
+<div class="rule"><b>👀 隠れて奇襲</b>見えるのは自分のいる部屋だけ。各部屋のロッカーに隠れると敵から見えなくなる（下入力で即時）。敵も「見えている相手」にしか反応しない。近くの敵は画面端の気配表示と足音で察知。ただし毒の部屋ではロッカー内に毒が充満して外より痛い。ロッカーは攻撃で吹っ飛ばしたり、持ち上げて投げたりでき、中の敵は衝撃で放り出される。</div>
+<div class="rule"><b>🏆 決戦</b>階段と吹き抜けシャフトで階を移動。右上のミニマップで各部屋の毒の濃さが分かり、残り2人になると全員の位置も表示される。宝箱の場所も中身も毎試合フルランダム。</div>
 </div>
 <details class="cmdlist">
 <summary>🎮 コマンド一覧・必殺技（タップで開く）</summary>
@@ -327,11 +352,17 @@ body.rotated .topbar{right:8px}
 <div class="sp" id="charSpecials"></div>
 </details>
 <p style="font-size:12px">スマホ：左の十字キー（メニューの「操作」でスティックに切替可・選択は保存されます）で移動と攻撃の方向指定（下＝急降下／ロッカー近くでは隠れる、上＝ジャンプ、上保持＋攻撃ボタン＝上攻撃優先、左右2回押し＝ダッシュ）、ジャンプは⬆ボタンでも可、右のボタンはダイヤモンド配置（上＝必殺技／右＝攻撃／下＝ジャンプ／左＝シールド、左上＝スマッシュ）。アプリ内で画面が回らない場合は「横画面モード」を使ってください。PC：矢印キー・A D移動（左右2回押し＝ダッシュ）、Space ジャンプ（↑キーもジャンプ、↑保持＋Jで上攻撃）、J 攻撃（方向キー＋Jで方向攻撃）、K 長押しで溜めスマッシュ、L 必殺技、U シールド</p>
-<div class="title-ad" id="titleAd">
-<div class="pr">PR</div>
-<a href="https://px.a8.net/svt/ejp?a8mat=4BIK89+7PG1GA+2QOI+C1DUP" rel="nofollow">
-<img border="0" width="320" height="50" alt="" src="https://www20.a8.net/svt/bgt?aid=261206505466&wid=002&eno=01&mid=s00000012789002022000&mc=1"></a>
-<img border="0" width="1" height="1" src="https://www16.a8.net/0.gif?a8mat=4BIK89+7PG1GA+2QOI+C1DUP" alt="">
+<div class="help">
+<b>試合の流れ：</b> スタート部屋を選んで開始 → 部屋の宝箱で武器を育てる → 毒が発生した部屋を避けて安置の部屋へ移動（薄い毒の部屋は突っ切る手も） → 壁を割って二段KOを狙う → 最後の1人を目指す。1試合およそ2〜4分です。見えるのは自分のいる部屋だけなので、ミニマップと気配表示が頼りです。<br>
+<b>壁と穴：</b> 壁・仕切り・天井は区画ごとに耐久があります。壁は攻撃を当ててもヒビが進みますが、床・天井に傷が入るのは下攻撃が当たった時と、吹っ飛ばされた体が叩きつけられた時だけです（通常・横・上攻撃では床は傷つきません）。穴は開いて5秒は全開、その後5秒かけて閉じ、計10秒で元通り。閉じかけの壁は軽い吹っ飛びでも抜けられます。KOできるのは外壁と屋上の穴だけ。1階の床は絶対に壊れません。<br>
+<b>毒：</b> どの部屋から発生するかは秘密で、隣の部屋へ順に広がるわけでもありません（バラバラに発生）。各部屋の毒の濃さはミニマップの色の濃淡で分かります。毒は床から満ちていくので、家具の上に逃げれば少し安全。ダメージは時間で増えて上限は約2%/秒なので、発生したての薄い毒の部屋は数%のダメージで突っ切れます。最後は1部屋だけが安置。1階は開始15秒ごろから薄い毒と霧（最終安置が1階の部屋なら、その部屋の薄毒は止まります）。<br>
+<b>武器tiers：</b> 素手 → 練習剣（攻撃+・射程+）→ 鉄剣（さらに強い）→ ブラスター（攻撃ボタンで遠距離射撃）→ 伝説ハンマー（一撃が最重）。宝箱を開ける・KOするごとにレベルが上がり、攻撃力が少しずつ伸びます。<br>
+<b>キャラの違い：</b> ポコ＝万能＋KOで少し回復、ゴリ丸＝重くて吹っ飛びにくく一撃が重い＋スマッシュ中は鉄壁、ハヤテ＝速くて3段ジャンプ＋壁ジャンプ、カラクリ＝通常攻撃が遠距離ショット＋溜め撃ち可。上必殺は全キャラ「復帰＋攻撃兼用」で、キャラごとに当たり方が違う（使うと着地まで攻撃不可）。<br>
+<b>自分の見分け方：</b> あなたのキャラには常時、金色の輪と足元リング、頭上に大きな金色▼＋「あなた」の札が付きます（隠れている間は半透明）。建物の外へ出そうになると画面端に金色の矢印が出ます。<br>
+<b>PC操作：</b> <kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> 移動（左右2回押しでダッシュ、ダッシュ中に<kbd>J</kbd>でダッシュ攻撃）、<kbd>Space</kbd> ジャンプ、<kbd>↓</kbd> 急降下／ロッカー近くで隠れる、方向キー＋<kbd>J</kbd> 方向攻撃（上・横・下／空中も）、<kbd>K</kbd> 長押しで溜めスマッシュ、<kbd>P</kbd> 一時停止
+</div>
+<div class="row">
+<button class="btn primary" id="howtoBackBtn" type="button">タイトルに戻る</button>
 </div>
 </div>
 </div>
@@ -393,15 +424,6 @@ body.rotated .topbar{right:8px}
 </div>
 </div>
 
-<div class="help">
-<b>試合の流れ：</b> スタート部屋を選んで開始 → 部屋の宝箱で武器を育てる → 毒が発生した部屋を避けて安置の部屋へ移動（薄い毒の部屋は突っ切る手も） → 壁を割って二段KOを狙う → 最後の1人を目指す。1試合およそ2〜4分です。見えるのは自分のいる部屋だけなので、ミニマップと気配表示が頼りです。<br>
-<b>壁と穴：</b> 壁・仕切り・天井は区画ごとに耐久があります。壁は攻撃を当ててもヒビが進みますが、床・天井に傷が入るのは下攻撃が当たった時と、吹っ飛ばされた体が叩きつけられた時だけです（通常・横・上攻撃では床は傷つきません）。穴は開いて5秒は全開、その後5秒かけて閉じ、計10秒で元通り。閉じかけの壁は軽い吹っ飛びでも抜けられます。KOできるのは外壁と屋上の穴だけ。1階の床は絶対に壊れません。<br>
-<b>毒：</b> どの部屋から発生するかは秘密で、隣の部屋へ順に広がるわけでもありません（バラバラに発生）。各部屋の毒の濃さはミニマップの色の濃淡で分かります。毒は床から満ちていくので、家具の上に逃げれば少し安全。ダメージは時間で増えて上限は約2%/秒なので、発生したての薄い毒の部屋は数%のダメージで突っ切れます。最後は1部屋だけが安置。1階は開始15秒ごろから薄い毒と霧（最終安置が1階の部屋なら、その部屋の薄毒は止まります）。<br>
-<b>武器tiers：</b> 素手 → 練習剣（攻撃+・射程+）→ 鉄剣（さらに強い）→ ブラスター（攻撃ボタンで遠距離射撃）→ 伝説ハンマー（一撃が最重）。宝箱を開ける・KOするごとにレベルが上がり、攻撃力が少しずつ伸びます。<br>
-<b>キャラの違い：</b> ポコ＝万能＋KOで少し回復、ゴリ丸＝重くて吹っ飛びにくく一撃が重い＋スマッシュ中は鉄壁、ハヤテ＝速くて3段ジャンプ＋壁ジャンプ、カラクリ＝通常攻撃が遠距離ショット＋溜め撃ち可。上必殺は全キャラ「復帰＋攻撃兼用」で、キャラごとに当たり方が違う（使うと着地まで攻撃不可）。<br>
-<b>自分の見分け方：</b> あなたのキャラには常時、金色の輪と足元リング、頭上に大きな金色▼＋「あなた」の札が付きます（隠れている間は半透明）。建物の外へ出そうになると画面端に金色の矢印が出ます。<br>
-<b>PC操作：</b> <kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> 移動（左右2回押しでダッシュ、ダッシュ中に<kbd>J</kbd>でダッシュ攻撃）、<kbd>Space</kbd> ジャンプ、<kbd>↓</kbd> 急降下／ロッカー近くで隠れる、方向キー＋<kbd>J</kbd> 方向攻撃（上・横・下／空中も）、<kbd>K</kbd> 長押しで溜めスマッシュ、<kbd>P</kbd> 一時停止
-</div>
 </div>
 
 <script>
@@ -3831,6 +3853,17 @@ if(bgm.gain) bgm.gain.gain.value=paused?0.1:((bgm.on&&soundOn)?0.4:0);
 if(!paused&&bgm.on) startBGM(); /* restart the scheduler if a leave-guard halted it */
 }
 document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('howtoBtn').addEventListener('click',function(){
+document.getElementById('menuOverlay').classList.add('hidden');
+document.getElementById('howtoOverlay').classList.remove('hidden');
+var hs=document.querySelector('#howtoOverlay .sheet'); if(hs) hs.scrollTop=0;
+});
+function closeHowto(){
+document.getElementById('howtoOverlay').classList.add('hidden');
+document.getElementById('menuOverlay').classList.remove('hidden');
+}
+document.getElementById('howtoBackBtn').addEventListener('click',closeHowto);
+document.getElementById('howtoBackBtnTop').addEventListener('click',closeHowto);
 document.getElementById('retryBtn').addEventListener('click',function(){ startGame();});
 document.getElementById('watchBtn').addEventListener('click',function(){
 document.getElementById('resultOverlay').classList.add('hidden');
