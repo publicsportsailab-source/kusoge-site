@@ -371,6 +371,20 @@
   .gcard.empty .thumb{border-bottom-style:dashed}
   .gcard.ad{background:var(--surface-2);border-style:dashed;box-shadow:none}
   .gcard.ad .thumb{border-bottom-style:dashed;font-size:1.25rem;letter-spacing:.22em}
+  .gcard.ad-wide{grid-column:1 / -1}
+  .ad-banner-wrap{
+    position:relative;padding:16px 10px 12px;text-align:center;overflow:hidden;
+    border-bottom:2.5px dashed var(--line);background:var(--bg);
+  }
+  .ad-banner-wrap a{display:inline-block;line-height:0;max-width:100%}
+  .ad-banner-wrap a img{max-width:100%;height:auto;border:0}
+  .ad-banner-wrap>img{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+  .ad-pr{
+    display:inline-block;background:var(--ink);color:var(--bg);
+    font-size:.66rem;font-weight:900;letter-spacing:.1em;
+    padding:2px 7px;border-radius:6px;vertical-align:top;
+  }
+  .ad-banner-wrap .ad-pr{position:absolute;top:8px;left:8px;z-index:1}
   /* ---------- toolbox ---------- */
   .toolbox{margin-top:26px;border-top:2px dashed color-mix(in srgb, var(--ink) 28%, transparent);padding-top:14px}
   .toolbox h3{
@@ -384,6 +398,18 @@
   .toolbox .box b{font-size:.88rem}
   .toolbox .box p{margin:2px 0 0;font-size:.8rem;color:var(--ink-2)}
   .toolbox .pr-note{margin:8px 2px 0;font-size:.76rem;color:var(--ink-2)}
+  .toolbox .ad-item{border:1.5px dashed color-mix(in srgb, var(--ink) 40%, transparent);border-radius:10px;padding:14px 12px;background:var(--bg);text-align:center}
+  .toolbox .ad-item + .ad-item{margin-top:12px}
+  .toolbox .ad-item-head{display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left;margin-bottom:8px}
+  .toolbox .ad-item-head b{font-size:.92rem}
+  .toolbox .ad-item p{margin:0 0 12px;font-size:.86rem;color:var(--ink-2);text-align:left;line-height:1.6}
+  .toolbox .ad-banner{text-align:center;overflow:hidden}
+  .toolbox .ad-banner a{display:inline-block;line-height:0;max-width:100%}
+  .toolbox .ad-banner a img{max-width:100%;height:auto;border:0}
+  .toolbox .ad-banner>img{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+  .toolbox .ad-banner{position:relative}
+  .toolbox .ad-item.small{padding:12px}
+  .toolbox .ad-item.small p{margin-bottom:10px}
 
   .ad-tag{
     position:absolute;top:8px;left:8px;
@@ -724,12 +750,17 @@
           <p class="gmeta">完成したら、ここにサムネイルとタイトルが入ります</p>
         </div>
       </article>
-      <article class="gcard ad" aria-label="広告枠">
-        <div class="thumb"><span class="ad-tag">PR</span><span aria-hidden="true">AD</span></div>
+      <article class="gcard ad ad-wide" aria-label="広告：古本市場">
+        <div class="ad-banner-wrap">
+          <span class="ad-pr">PR</span>
+          <a href="https://px.a8.net/svt/ejp?a8mat=4BIK89+7N2B16+5W1M+5YZ75" rel="nofollow">
+          <img border="0" width="300" height="250" alt="" src="https://www22.a8.net/svt/bgt?aid=261206505462&wid=002&eno=01&mid=s00000027481001003000&mc=1"></a>
+          <img border="0" width="1" height="1" src="https://www17.a8.net/0.gif?a8mat=4BIK89+7N2B16+5W1M+5YZ75" alt="">
+        </div>
         <div class="gbody">
-          <span class="gno dot">広告枠</span>
-          <h3>ここに広告が入ります</h3>
-          <p class="gmeta">アフィリエイトのバナーやリンクを置くための枠です</p>
+          <span class="gno dot">PR ― 古本市場</span>
+          <h3>古本市場 ゲーム買取</h3>
+          <p class="gmeta">広告です。バナーをタップすると古本市場のページへ移動します。</p>
         </div>
       </article>
       <article class="gcard empty">
@@ -757,15 +788,32 @@
         </div>
       </article>
     </div>
-    <p class="shelf-note">※「PR」と付いた枠は広告（アフィリエイト）枠です。ゲームのカードとは枠の形と色を変えて、広告だと分かるようにしてあります。実際の広告リンクは、契約したアフィリエイトのものが入り次第ここに差し替わります。</p>
+    <p class="shelf-note">※「PR」と付いた枠は広告（アフィリエイト）です。ゲームのカードとは枠の形と色を変えて、広告だと分かるようにしてあります。</p>
 
     <div class="toolbox">
       <h3>園長の道具箱</h3>
-      <div class="box">
-        <b>準備中</b>
-        <p>園長がゲーム作りや配信で実際に使っている道具・サービスを、ここに少しずつ並べていく予定のコーナーです。まだ中身はありません。</p>
+
+      <div class="ad-item">
+        <div class="ad-item-head"><span class="ad-pr">PR</span><b>レトログ ― レトロゲーム買取</b></div>
+        <p>遊び終わったレトロゲーム、眠らせたままになっていませんか？ ファミコンやスーパーファミコンなどのレトロゲーム専門の買取サービス「レトログ」なら、遊び終わったソフトを次のコレクターへつなげます。手放す前に、まずは査定だけでもどうぞ。</p>
+        <div class="ad-banner">
+          <a href="https://px.a8.net/svt/ejp?a8mat=4BIK89+7PG1GA+2QOI+C766P" rel="nofollow">
+          <img border="0" width="300" height="250" alt="" src="https://www22.a8.net/svt/bgt?aid=261206505466&wid=002&eno=01&mid=s00000012789002049000&mc=1"></a>
+          <img border="0" width="1" height="1" src="https://www13.a8.net/0.gif?a8mat=4BIK89+7PG1GA+2QOI+C766P" alt="">
+        </div>
       </div>
-      <p class="pr-note">※ここにリンクを置く際は、アフィリエイト広告であることが分かるよう、必ず「PR」表記を付けて掲載します。</p>
+
+      <div class="ad-item small">
+        <div class="ad-item-head"><span class="ad-pr">PR</span><b>古本市場 ― ゲーム買取</b></div>
+        <p>最近のゲームからレトロゲームまで幅広く買い取る「古本市場」もあわせてチェック。遊び終わったゲームの買取先としてどうぞ。</p>
+        <div class="ad-banner">
+          <a href="https://px.a8.net/svt/ejp?a8mat=4BIK89+7N2B16+5W1M+5ZEMP" rel="nofollow">
+          <img border="0" width="120" height="60" alt="" src="https://www24.a8.net/svt/bgt?aid=261206505462&wid=002&eno=01&mid=s00000027481001005000&mc=1"></a>
+          <img border="0" width="1" height="1" src="https://www13.a8.net/0.gif?a8mat=4BIK89+7N2B16+5W1M+5ZEMP" alt="">
+        </div>
+      </div>
+
+      <p class="pr-note">※このコーナーのリンクはアフィリエイト広告です。「PR」表記を付けて掲載しています。</p>
     </div>
   </section>
 
