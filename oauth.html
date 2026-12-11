@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>クソゲー育成所 認可コールバック</title>
+<style>
+body{font-family:sans-serif;margin:2rem;line-height:1.7;color:#222}
+code{display:block;background:#f4f4f4;padding:1rem;word-break:break-all;border-radius:8px}
+</style>
+</head>
+<body>
+<h1>認可コード</h1>
+<p>TikTokの認可が完了しました。下のコードを運営ツールに渡してください。</p>
+<code id="code">(コードが見つかりません)</code>
+<script>
+const p = new URLSearchParams(location.search);
+const c = p.get('code');
+if (c) document.getElementById('code').textContent = c;
+</script>
+</body>
+</html>
