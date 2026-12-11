@@ -1,9 +1,9 @@
 /* クソゲー図鑑 サービスワーカー
    方針: 軽量。トップページとアイコン類だけを先読みキャッシュし、
-   ゲームページ（/horror/ /battle/）は初回アクセス時にキャッシュして
+   ゲームページ（/horror/ /battle/ /trap/）は初回アクセス時にキャッシュして
    次回からオフラインでも開けるようにする（stale-while-revalidate）。
    ゲームを更新して再公開する時は、下の CACHE の番号を上げること。 */
-const CACHE = "kusoge-site-v29";
+const CACHE = "kusoge-site-v30";
 const CORE = [
   "/",
   "/index.html",

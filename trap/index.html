@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1c1a15">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/IMG_7971.png">
+<title>理不尽トラップ ― ゴールは目の前なのに | クソゲー図鑑 No.003</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#f4f1e6;color:#1c1a15;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;overscroll-behavior:none}
+.wrap{max-width:980px;margin:0 auto;padding:10px 10px 18px}
+header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;justify-content:space-between}
+h1{font-size:clamp(1.25rem,5vw,2rem);margin:4px 0}
+h1 .no{color:#d93a2b;font-size:.62em}
+a.back{color:#0f766e;font-weight:900;text-decoration:none}
+.hud{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0;font-weight:900}
+.hud span{background:#fffef8;border:2px solid #1c1a15;border-radius:999px;padding:3px 12px;box-shadow:3px 3px 0 #1c1a15}
+.stage{position:relative;border:3px solid #1c1a15;border-radius:14px;overflow:hidden;box-shadow:6px 6px 0 #1c1a15;background:#bfe3f2;touch-action:none}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(28,26,21,.45);padding:14px}
+.card{background:#fffef8;border:3px solid #1c1a15;border-radius:14px;box-shadow:6px 6px 0 #1c1a15;padding:18px;max-width:560px;text-align:center}
+.card h2{margin:0 0 8px;font-size:clamp(1.4rem,6vw,2.2rem)}
+.card p{margin:6px 0;line-height:1.65}
+.btn{font:inherit;font-weight:900;font-size:1.1rem;background:#d93a2b;color:#fff;border:3px solid #1c1a15;border-radius:12px;padding:12px 26px;cursor:pointer;box-shadow:4px 4px 0 #1c1a15;min-height:52px}
+.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #1c1a15}
+.controls{display:flex;justify-content:space-between;gap:10px;margin-top:12px;user-select:none;-webkit-user-select:none}
+.controls .group{display:flex;gap:10px}
+.ctl{font:inherit;font-weight:900;font-size:1.25rem;min-width:76px;min-height:64px;border:3px solid #1c1a15;border-radius:14px;background:#fffef8;box-shadow:4px 4px 0 #1c1a15;cursor:pointer;touch-action:none}
+.ctl.jump{background:#f2b705;min-width:110px}
+.ctl.on{background:#1c1a15;color:#f2b705}
+.note{font-size:.9rem;color:#5c574a;line-height:1.65}
+.msg{min-height:1.5em;font-weight:900;color:#d93a2b;font-size:1.05rem;margin:8px 2px 0}
+@media (prefers-color-scheme:dark){body{background:#16171a;color:#f2eee1}.hud span,.card,.ctl{background:#232529;color:#f2eee1;border-color:#f2eee1}.note{color:#b8b2a0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1><span class="no">No.003</span> 理不尽トラップ</h1>
+<a class="back" href="/">← クソゲー図鑑へ戻る</a>
+</header>
+<div class="hud"><span>💀 やられた回数 <b id="deaths">0</b></span><span>⏱ <b id="time">0.0</b>秒</span><span>🚩 チェックポイント <b id="cp">スタート</b></span></div>
+<div class="stage" id="stage">
+<canvas id="cv" width="960" height="540" aria-label="理不尽トラップのゲーム画面"></canvas>
+<div class="overlay" id="overlay">
+<div class="card">
+<h2 id="ovTitle">ゴールは、目の前なのに。</h2>
+<p id="ovText">右へ進んで旗に触るだけの、かんたんなゲームです。<br>……たぶん。看板は信じないでください。</p>
+<p>操作：◀ ▶ で移動、ジャンプボタン（キーボードは ← → とスペース）</p>
+<button class="btn" id="startBtn">▶ スタート</button>
+</div>
+</div>
+</div>
+<p class="msg" id="msg" role="status" aria-live="polite"></p>
+<div class="controls">
+<div class="group">
+<button class="ctl" id="btnL" aria-label="左へ">◀</button>
+<button class="ctl" id="btnR" aria-label="右へ">▶</button>
+</div>
+<button class="ctl jump" id="btnJ">ジャンプ</button>
+</div>
+<p class="note">作り途中の初回版です。罠は全部で5つ。「ここ、もっと理不尽にできる」「この罠は理不尽すぎる」などの意見は、クソゲー育成所のコメントで募集します。採用された意見で直していきます。</p>
+</div>
+<script>
+(function(){
+"use strict";
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+var W=960,H=540,GROUND=460,WORLD=3600;
+var keys={l:false,r:false,j:false};
+var state='title',deaths=0,startAt=0,elapsed=0,shake=0,flash=0;
+var counted=false;
+var P,traps,cpX,cpName,goalX,goalMoved,particles,msgTimer=0;
+var signs=[
+ {x:180,t:'→ ゴールは右です'},
+ {x:760,t:'この先、安全です'},
+ {x:1420,t:'頭上注意？'},
+ {x:1980,t:'旗が見えたら勝ち'},
+ {x:2620,t:'バネで一気に！'},
+ {x:2790,t:'床は丈夫です'},
+ {x:3160,t:'ほんとうのゴール→'}
+];
+function reset(full){
+ P={x:cpX||70,y:GROUND-44,w:34,h:44,vx:0,vy:0,face:1,onGround:true,dead:0};
+ traps={
+  spikes:{x:980,w:150,up:0,armed:true},
+  block:{x:1660,y:60,vy:0,state:'wait'},
+  fake:{x:2250,boom:0,done:false},
+  floor:{x:2860,w:160,gone:0},
+  spring:{x:2720,used:0}
+ };
+ goalX=3380;goalMoved=false;particles=[];
+ if(full){deaths=0;cpX=70;cpName='スタート';elapsed=0;}
+ updateHud();
+}
+function say(t){var m=document.getElementById('msg');m.textContent=t;msgTimer=240;}
+function updateHud(){
+ document.getElementById('deaths').textContent=deaths;
+ document.getElementById('cp').textContent=cpName;
+}
+function burst(x,y,color){
+ for(var i=0;i<26;i++)particles.push({x:x,y:y,vx:(Math.random()-.5)*9,vy:-Math.random()*8-1,life:38+Math.random()*22,color:color});
+}
+function die(reason){
+ if(state!=='play'||P.dead>0)return;
+ deaths++;P.dead=55;shake=14;flash=8;burst(P.x+17,P.y+20,'#d93a2b');say(reason);updateHud();
+}
+function setCp(x,name){
+ if(cpX<x){cpX=x;cpName=name;say('チェックポイント到達：'+name);updateHud();}
+}
+function start(){
+ if(!counted){counted=true;try{fetch('https://abacus.jasoncameron.dev/hit/kusoge-zukan/trap').catch(function(){});}catch(e){}}
+ cpX=70;cpName='スタート';reset(true);
+ state='play';startAt=performance.now();
+ document.getElementById('overlay').style.display='none';
+ say('右へ進め。看板は、信じるな。');
+}
+function clear(){
+ state='clear';
+ var sec=((performance.now()-startAt)/1000).toFixed(1);
+ document.getElementById('ovTitle').textContent='🎉 ゴール！（やっと）';
+ document.getElementById('ovText').innerHTML='タイム <b>'+sec+'秒</b> ／ やられた回数 <b>'+deaths+'回</b><br>どの罠がいちばん理不尽でしたか？<br>「もっと理不尽な罠」のアイデアもコメントで募集します。';
+ document.getElementById('startBtn').textContent='↻ もう一回あそぶ';
+ document.getElementById('overlay').style.display='grid';
+ burst(goalX,360,'#f2b705');
+}
+document.getElementById('startBtn').addEventListener('click',start);
+function bindBtn(id,key){
+ var el=document.getElementById(id);
+ function on(e){e.preventDefault();keys[key]=true;el.classList.add('on');}
+ function off(e){e.preventDefault();keys[key]=false;el.classList.remove('on');}
+ el.addEventListener('pointerdown',on);
+ el.addEventListener('pointerup',off);
+ el.addEventListener('pointerleave',off);
+ el.addEventListener('pointercancel',off);
+ el.addEventListener('contextmenu',function(e){e.preventDefault();});
+}
+bindBtn('btnL','l');bindBtn('btnR','r');bindBtn('btnJ','j');
+window.addEventListener('keydown',function(e){
+ if(e.key==='ArrowLeft')keys.l=true;
+ if(e.key==='ArrowRight')keys.r=true;
+ if(e.key===' '||e.key==='ArrowUp'){keys.j=true;e.preventDefault();}
+ if((e.key==='Enter'||e.key===' ')&&state!=='play')start();
+});
+window.addEventListener('keyup',function(e){
+ if(e.key==='ArrowLeft')keys.l=false;
+ if(e.key==='ArrowRight')keys.r=false;
+ if(e.key===' '||e.key==='ArrowUp')keys.j=false;
+});
+var jumpHeld=false;
+function step(){
+ if(state!=='play')return;
+ elapsed=(performance.now()-startAt)/1000;
+ document.getElementById('time').textContent=elapsed.toFixed(1);
+ if(msgTimer>0&&--msgTimer===0)document.getElementById('msg').textContent='';
+ if(P.dead>0){
+   if(--P.dead===0){var keepCp=cpX,keepName=cpName;reset(false);cpX=keepCp;cpName=keepName;P.x=cpX;updateHud();}
+   return;
+ }
+ var speed=4.6;
+ P.vx=0;
+ if(keys.l){P.vx=-speed;P.face=-1;}
+ if(keys.r){P.vx=speed;P.face=1;}
+ if(keys.j&&P.onGround&&!jumpHeld){P.vy=-13.5;P.onGround=false;}
+ jumpHeld=keys.j;
+ P.vy+=0.65;if(P.vy>16)P.vy=16;
+ P.x+=P.vx;P.y+=P.vy;
+ if(P.x<10)P.x=10;
+ if(P.x>WORLD-50)P.x=WORLD-50;
+ /* ground, with disappearing floor */
+ var overPit=P.x+P.w>traps.floor.x&&P.x<traps.floor.x+traps.floor.w;
+ if(overPit&&traps.floor.gone>0.6){
+   if(P.y>GROUND+90)die('床が、消えた。丈夫って書いてあったのに。');
+ }else if(P.y>=GROUND-P.h){
+   P.y=GROUND-P.h;P.vy=0;P.onGround=true;
+ }else P.onGround=false;
+ /* checkpoints */
+ if(P.x>1250)setCp(1280,'トゲの先');
+ if(P.x>1900)setCp(1930,'落下物の先');
+ if(P.x>2480)setCp(2510,'偽ゴールの先');
+ /* trap1 spikes */
+ var sp=traps.spikes;
+ if(sp.armed&&P.x+P.w>sp.x-70&&P.x<sp.x+sp.w){sp.up=Math.min(1,sp.up+0.25);}
+ if(sp.up>0.5&&P.x+P.w>sp.x+8&&P.x<sp.x+sp.w-8&&P.y+P.h>GROUND-34)die('「安全です」の看板の先で、トゲ。');
+ /* trap2 falling block */
+ var bl=traps.block;
+ if(bl.state==='wait'&&P.x>bl.x-150)bl.state='fall';
+ if(bl.state==='fall'){bl.vy+=0.9;bl.y+=bl.vy;if(bl.y>=GROUND-72){bl.y=GROUND-72;bl.state='down';shake=Math.max(shake,7);}}
+ if(bl.state!=='wait'&&P.x+P.w>bl.x&&P.x<bl.x+72&&P.y+P.h>bl.y&&P.y<bl.y+72)die('頭上から、石。注意書きは疑問形だった。');
+ /* trap3 fake goal */
+ var fk=traps.fake;
+ if(!fk.done&&Math.abs(P.x-fk.x)<46&&P.onGround){
+   fk.done=true;fk.boom=40;shake=16;flash=10;burst(fk.x+10,GROUND-60,'#f2b705');
+   die('旗に触った瞬間、爆発。偽ゴールでした。');
+ }
+ if(fk.boom>0)fk.boom--;
+ /* trap4 floor vanishes */
+ if(overPit&&P.onGround&&traps.floor.gone===0){traps.floor.gone=0.01;say('あ、床が……');}
+ if(traps.floor.gone>0&&traps.floor.gone<1)traps.floor.gone+=0.03;
+ /* trap5 spring sends you back, once you land past pit */
+ var spr=traps.spring;
+ if(spr.used===0&&P.x+P.w>spr.x&&P.x<spr.x+54&&P.y+P.h>GROUND-22&&P.vy>=0){
+   spr.used=1;P.vy=-15;P.vx=-9;P.x-=6;say('バネが逆向き！？ 後ろへ飛ばされた！');
+   /* apply knockback over next frames via temporary velocity */
+   P.knock=26;
+ }
+ if(P.knock>0){P.x-=7;P.knock--;}
+ /* real goal runs away once */
+ if(!goalMoved&&P.x>goalX-260){goalMoved=true;goalX+=170;say('ゴールが逃げた！？ あと少しなのに！');}
+ if(P.x+P.w>=goalX&&P.x<goalX+60)clear();
+ for(var i=particles.length-1;i>=0;i--){var q=particles[i];q.x+=q.vx;q.y+=q.vy;q.vy+=0.35;if(--q.life<=0)particles.splice(i,1);}
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function draw(){
+ var cam=Math.max(0,Math.min(WORLD-W,(P?P.x:70)-W*0.38));
+ ctx.save();
+ if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=0.85;if(shake<0.4)shake=0;}
+ var sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#8fd0ee');sky.addColorStop(1,'#dff3e4');
+ ctx.fillStyle=sky;ctx.fillRect(-20,-20,W+40,H+40);
+ ctx.fillStyle='rgba(255,255,255,.9)';
+ [[120,70],[520,50],[820,90]].forEach(function(c){var x=((c[0]-cam*0.3)%1100+1100)%1100-60;ctx.beginPath();ctx.ellipse(x,c[1],58,22,0,0,7);ctx.ellipse(x+38,c[1]+6,42,17,0,0,7);ctx.fill();});
+ ctx.fillStyle='#7fb069';
+ for(var hx=-80;hx<W+80;hx+=220){var wx=hx-((cam*0.5)%220);ctx.beginPath();ctx.ellipse(wx+110,GROUND+8,150,74,0,Math.PI,0);ctx.fill();}
+ /* ground segments */
+ ctx.fillStyle='#8a5a33';ctx.fillRect(-20,GROUND,W+40,H-GROUND+20);
+ ctx.fillStyle='#58a447';ctx.fillRect(-20,GROUND,W+40,18);
+ /* pit */
+ var pitX=traps.floor.x-cam;
+ if(traps.floor.gone>0){
+   ctx.fillStyle='#241a12';ctx.fillRect(pitX,GROUND,traps.floor.w,H-GROUND);
+   ctx.fillStyle='rgba(138,90,51,'+(1-traps.floor.gone)+')';
+   ctx.fillRect(pitX,GROUND,traps.floor.w,18);
+ }
+ ctx.strokeStyle='rgba(28,26,21,.25)';ctx.lineWidth=2;
+ for(var gx=-((cam)%64);gx<W;gx+=64){ctx.beginPath();ctx.moveTo(gx,GROUND+24);ctx.lineTo(gx+30,GROUND+24);ctx.stroke();}
+ /* signs */
+ signs.forEach(function(s){
+   var x=s.x-cam;if(x<-220||x>W+60)return;
+   ctx.fillStyle='#6b4423';ctx.fillRect(x+52,GROUND-58,9,58);
+   ctx.fillStyle='#fff3c4';rr(x,GROUND-102,118,48,7);ctx.fill();ctx.strokeStyle='#1c1a15';ctx.lineWidth=3;ctx.stroke();
+   ctx.fillStyle='#1c1a15';ctx.font='bold 16px sans-serif';ctx.textAlign='center';
+   var t=s.t;ctx.fillText(t,x+59,GROUND-72,110);
+ });
+ /* checkpoints */
+ [[1280,'CP'],[1930,'CP'],[2510,'CP']].forEach(function(c){
+   var x=c[0]-cam;if(x<-60||x>W+60)return;
+   ctx.fillStyle='#1c1a15';ctx.fillRect(x,GROUND-74,5,74);
+   ctx.fillStyle=cpX>=c[0]?'#0f766e':'#b8b2a0';
+   ctx.beginPath();ctx.moveTo(x+5,GROUND-74);ctx.lineTo(x+40,GROUND-62);ctx.lineTo(x+5,GROUND-50);ctx.fill();
+ });
+ /* spikes */
+ var sp=traps.spikes,sx=sp.x-cam;
+ if(sp.up>0){
+   ctx.fillStyle='#3a3f4a';
+   for(var i=0;i<6;i++){var bx=sx+i*25;ctx.beginPath();ctx.moveTo(bx,GROUND);ctx.lineTo(bx+12,GROUND-46*sp.up);ctx.lineTo(bx+25,GROUND);ctx.fill();}
+ }
+ /* falling block */
+ var bl=traps.block,bx2=bl.x-cam;
+ ctx.fillStyle='#6e7686';rr(bx2,bl.y,72,72,6);ctx.fill();ctx.strokeStyle='#1c1a15';ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle='#1c1a15';ctx.font='bold 30px sans-serif';ctx.textAlign='center';ctx.fillText('！',bx2+36,bl.y+47);
+ if(bl.state==='wait'){ctx.strokeStyle='rgba(217,58,43,.65)';ctx.setLineDash([6,7]);ctx.beginPath();ctx.moveTo(bx2+36,bl.y+74);ctx.lineTo(bx2+36,GROUND);ctx.stroke();ctx.setLineDash([]);}
+ /* fake goal */
+ var fk=traps.fake,fx=fk.x-cam;
+ if(!fk.done){
+   ctx.fillStyle='#1c1a15';ctx.fillRect(fx,GROUND-128,6,128);
+   ctx.fillStyle='#f2b705';ctx.beginPath();ctx.moveTo(fx+6,GROUND-128);ctx.lineTo(fx+66,GROUND-106);ctx.lineTo(fx+6,GROUND-84);ctx.fill();
+   ctx.fillStyle='#1c1a15';ctx.font='bold 17px sans-serif';ctx.fillText('GOAL',fx+30,GROUND-100);
+ }else{
+   ctx.fillStyle='#1c1a15';ctx.fillRect(fx,GROUND-40,6,40);
+   ctx.font='bold 20px sans-serif';ctx.fillText('にせもの',fx+8,GROUND-52);
+ }
+ /* spring */
+ var spr=traps.spring,px=spr.x-cam;
+ ctx.fillStyle='#d93a2b';rr(px,GROUND-18,54,18,5);ctx.fill();ctx.strokeStyle='#1c1a15';ctx.stroke();
+ ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';ctx.fillText('バネ',px+27,GROUND-4);
+ /* real goal */
+ var gx2=goalX-cam;
+ ctx.fillStyle='#1c1a15';ctx.fillRect(gx2,GROUND-150,7,150);
+ for(var r=0;r<3;r++)for(var c2=0;c2<4;c2++){ctx.fillStyle=(r+c2)%2?'#1c1a15':'#fff';ctx.fillRect(gx2+7+c2*16,GROUND-150+r*16,16,16);}
+ ctx.fillStyle='#d93a2b';ctx.font='bold 19px sans-serif';ctx.fillText('ほんもの',gx2+38,GROUND-162);
+ /* player */
+ if(P.dead===0||state!=='play'){
+   var x=P.x-cam,y=P.y;
+   ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(x+17,GROUND+8,20,6,0,0,7);ctx.fill();
+   ctx.fillStyle='#2456c8';rr(x+4,y+18,26,26,7);ctx.fill();ctx.strokeStyle='#1c1a15';ctx.lineWidth=3;ctx.stroke();
+   ctx.fillStyle='#ffd9b3';ctx.beginPath();ctx.arc(x+17,y+12,14,0,7);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#d93a2b';ctx.beginPath();ctx.arc(x+17,y+7,14,Math.PI,0);ctx.fill();
+   ctx.fillRect(x+17+(P.face>0?4:-22),y+4,18,6);
+   ctx.fillStyle='#1c1a15';
+   ctx.beginPath();ctx.arc(x+17+P.face*6,y+13,2.6,0,7);ctx.fill();
+   var leg=P.onGround&&P.vx!==0?Math.sin(performance.now()/70)*7:0;
+   ctx.strokeStyle='#1c1a15';ctx.lineWidth=6;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(x+12,y+42);ctx.lineTo(x+12+leg,y+52);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(x+23,y+42);ctx.lineTo(x+23-leg,y+52);ctx.stroke();
+ }
+ particles.forEach(function(q){ctx.globalAlpha=Math.min(1,q.life/24);ctx.fillStyle=q.color;ctx.fillRect(q.x-cam-4,q.y-4,8,8);ctx.globalAlpha=1;});
+ if(flash>0){ctx.fillStyle='rgba(255,240,180,'+(flash/14)+')';ctx.fillRect(-20,-20,W+40,H+40);flash--;}
+ ctx.restore();
+}
+cpX=70;cpName='スタート';reset(true);
+function loop(){step();draw();requestAnimationFrame(loop);}
+loop();
+})();
+</script>
+</body>
+</html>
