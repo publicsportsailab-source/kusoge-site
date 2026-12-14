@@ -89,7 +89,7 @@ function reset(full){
  if(full)fakeDone=false;
  P={x:cpX||70,y:GROUND-44,w:34,h:44,vx:0,vy:0,face:1,onGround:true,dead:0};
  traps={
-  spikes:{x:980,w:150,up:0,armed:true},
+  spikes:{x:980,w:120,up:0,armed:true},
   block:{x:1660,y:60,vy:0,state:'wait'},
   fake:{x:2250,boom:0,done:fakeDone},
   floor:{x:2860,w:160,gone:0},
@@ -167,7 +167,7 @@ function step(){
  P.vx=0;
  if(keys.l){P.vx=-speed;P.face=-1;}
  if(keys.r){P.vx=speed;P.face=1;}
- if(keys.j&&P.onGround&&!jumpHeld){P.vy=-13.5;P.onGround=false;}
+ if(keys.j&&P.onGround&&!jumpHeld){P.vy=-15;P.onGround=false;}
  jumpHeld=keys.j;
  P.vy+=0.65;if(P.vy>16)P.vy=16;
  P.x+=P.vx;P.y+=P.vy;
