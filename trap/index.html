@@ -61,7 +61,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 </div>
 <button class="ctl jump" id="btnJ">ジャンプ</button>
 </div>
-<p class="note">作り途中の初回版です。罠は全部で5つ。「ここ、もっと理不尽にできる」「この罠は理不尽すぎる」などの意見は、クソゲー育成所のコメントで募集します。採用された意見で直していきます。</p>
+<p class="note">作り途中の修正第1回版（2026年12月14日）です。罠は全部で7つ。今回はコメントがまだ集まっていないため、こちらで決めた暫定修正です：偽ゴールは一度爆発したら爆発したままになり、ゴール手前に逆向きベルトコンベアが増えました。「ここ、もっと理不尽にできる」「この罠は理不尽すぎる」などの意見は、クソゲー育成所のコメントで募集します。採用された意見で直していきます。</p>
 </div>
 <script>
 (function(){
@@ -71,6 +71,7 @@ var W=960,H=540,GROUND=460,WORLD=3600;
 var keys={l:false,r:false,j:false};
 var state='title',deaths=0,startAt=0,elapsed=0,shake=0,flash=0;
 var counted=false;
+var fakeDone=false; /* 修正第1回: 偽ゴールは一度爆発したら、そのプレイ中は爆発したまま */
 var P,traps,cpX,cpName,goalX,goalMoved,particles,msgTimer=0;
 var signs=[
  {x:180,t:'→ ゴールは右です'},
@@ -79,14 +80,16 @@ var signs=[
  {x:1980,t:'旗が見えたら勝ち'},
  {x:2620,t:'バネで一気に！'},
  {x:2790,t:'床は丈夫です'},
+ {x:3030,t:'あと少し！'},
  {x:3160,t:'ほんとうのゴール→'}
 ];
 function reset(full){
+ if(full)fakeDone=false;
  P={x:cpX||70,y:GROUND-44,w:34,h:44,vx:0,vy:0,face:1,onGround:true,dead:0};
  traps={
   spikes:{x:980,w:150,up:0,armed:true},
   block:{x:1660,y:60,vy:0,state:'wait'},
-  fake:{x:2250,boom:0,done:false},
+  fake:{x:2250,boom:0,done:fakeDone},
   floor:{x:2860,w:160,gone:0},
   spring:{x:2720,used:0}
  };
@@ -191,7 +194,7 @@ function step(){
  /* trap3 fake goal */
  var fk=traps.fake;
  if(!fk.done&&Math.abs(P.x-fk.x)<46&&P.onGround){
-   fk.done=true;fk.boom=40;shake=16;flash=10;burst(fk.x+10,GROUND-60,'#f2b705');
+   fk.done=true;fakeDone=true;fk.boom=40;shake=16;flash=10;burst(fk.x+10,GROUND-60,'#f2b705');
    die('旗に触った瞬間、爆発。偽ゴールでした。');
  }
  if(fk.boom>0)fk.boom--;
@@ -206,6 +209,8 @@ function step(){
    P.knock=26;
  }
  if(P.knock>0){P.x-=7;P.knock--;}
+ /* trap6 (修正第1回): reverse conveyor before the goal */
+ if(P.onGround&&P.x+P.w>3060&&P.x<3360){P.x-=2.0;if(!traps.beltSaid){traps.beltSaid=true;say('床が逆向きに流れてる！？');}}
  /* real goal runs away once */
  if(!goalMoved&&P.x>goalX-260){goalMoved=true;goalX+=170;say('ゴールが逃げた！？ あと少しなのに！');}
  if(P.x+P.w>=goalX&&P.x<goalX+60)clear();
@@ -274,6 +279,11 @@ function draw(){
  var spr=traps.spring,px=spr.x-cam;
  ctx.fillStyle='#d93a2b';rr(px,GROUND-18,54,18,5);ctx.fill();ctx.strokeStyle='#1c1a15';ctx.stroke();
  ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';ctx.fillText('バネ',px+27,GROUND-4);
+ /* reverse conveyor */
+ var beltX=3060-cam;
+ ctx.fillStyle='#3a3f4a';ctx.fillRect(beltX,GROUND,300,18);
+ ctx.fillStyle='#f2b705';ctx.font='bold 15px sans-serif';ctx.textAlign='center';
+ for(var bi=0;bi<6;bi++){var arrowX=beltX+((bi*54-(performance.now()/9)%54)+324)%324;if(arrowX<beltX+300)ctx.fillText('◀',arrowX,GROUND+15);}
  /* real goal */
  var gx2=goalX-cam;
  ctx.fillStyle='#1c1a15';ctx.fillRect(gx2,GROUND-150,7,150);
