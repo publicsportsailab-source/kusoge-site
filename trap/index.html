@@ -32,7 +32,8 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 .ctl.on{background:#1c1a15;color:#f2b705}
 .note{font-size:.9rem;color:#5c574a;line-height:1.65}
 .msg{min-height:1.5em;font-weight:900;color:#d93a2b;font-size:1.05rem;margin:8px 2px 0}
-@media (max-width:640px){.overlay{padding:8px;overflow-y:auto}.card{padding:10px 12px;max-height:100%;overflow-y:auto}.card h2{font-size:1.15rem;margin:0 0 4px}.card p{font-size:.82rem;line-height:1.4;margin:3px 0}.btn{padding:8px 22px;min-height:44px;font-size:1rem;margin-top:4px}}
+@media (max-width:640px){.overlay{position:fixed;inset:0;z-index:20;padding:12px;overflow-y:auto}.card{padding:14px 16px;max-height:calc(100dvh - 24px);overflow-y:auto}.card h2{font-size:1.3rem;margin:0 0 6px}.card p{font-size:.9rem;line-height:1.5;margin:4px 0}.btn{padding:10px 26px;min-height:48px;font-size:1.05rem;margin-top:6px}}
+@media (orientation:landscape) and (max-height:520px){.wrap{padding:6px 10px 10px}h1{font-size:1.1rem;margin:0}.hud{margin:3px 0;font-size:.85rem}.hud span{padding:1px 8px}.stage{max-width:calc((100dvh - 190px)*16/9);margin:0 auto}.overlay{position:fixed;inset:0;z-index:20;padding:8px}.card{padding:10px 14px;max-height:calc(100dvh - 16px);overflow-y:auto}.card h2{font-size:1.25rem;margin:0 0 4px}.card p{font-size:.85rem;line-height:1.4;margin:3px 0}.btn{padding:8px 22px;min-height:44px;font-size:1rem;margin-top:4px}.msg{margin:4px 2px 0;min-height:1.2em;font-size:.95rem}.controls{margin-top:8px}.ctl{min-height:52px}}
 @media (prefers-color-scheme:dark){body{background:#16171a;color:#f2eee1}.hud span,.card,.ctl{background:#232529;color:#f2eee1;border-color:#f2eee1}.note{color:#b8b2a0}}
 </style>
 </head>
