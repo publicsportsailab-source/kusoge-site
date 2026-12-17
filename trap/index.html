@@ -83,7 +83,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 </div>
 <button class="ctl jump" id="btnJ">ジャンプ</button>
 </div>
-<p class="note">作り途中の版（2026年12月14日作り直し）です。短いステージが5つあり、クリアすると次のステージが解放されます。進行状況・合計やられた回数・ベストタイムはこの端末にセーブされ、次に開いたとき続きから遊べます。看板は信じないでください。「ここ、もっと理不尽にできる」「この罠は理不尽すぎる」などの意見は、クソゲー育成所のコメントで募集します。</p>
+<p class="note">作り途中の版です（2026年12月17日にステージ6「まだ続きます」と新罠「近道ワープ扉」を追加）。短いステージが6つあり、クリアすると次のステージが解放されます。進行状況・合計やられた回数・ベストタイムはこの端末にセーブされ、次に開いたとき続きから遊べます。看板は信じないでください。「ここ、もっと理不尽にできる」「この罠は理不尽すぎる」などの意見は、クソゲー育成所のコメントで募集します。</p>
 </div>
 
 <div class="overlay" id="overlay">
@@ -120,7 +120,10 @@ var STAGES=[
   traps:[{type:'block',x:600},{type:'block',x:1050},{type:'spring',x:1600},{type:'pit',x:1950,w:130},{type:'block',x:2300}]},
  {name:'ステージ5「全部入り」',world:3100,goal:2780,cp:1550,flee:true,
   signs:[{x:170,t:'最後です。たぶん'},{x:700,t:'この先、安全です'},{x:1350,t:'旗が見えたら勝ち'},{x:2050,t:'床は丈夫です'},{x:2500,t:'あと少し！'}],
-  traps:[{type:'spikes',x:880,w:120},{type:'fake',x:1300},{type:'pit',x:1750,w:130},{type:'belt',x:2150,w:300},{type:'spikes',x:2660,w:110}]}
+  traps:[{type:'spikes',x:880,w:120},{type:'fake',x:1300},{type:'pit',x:1750,w:130},{type:'belt',x:2150,w:300},{type:'spikes',x:2660,w:110}]},
+ {name:'ステージ6「まだ続きます」',world:3200,goal:2900,cp:1850,
+  signs:[{x:170,t:'全クリした人へ'},{x:650,t:'近道はこちら→'},{x:1350,t:'もう戻りません'},{x:1950,t:'床は丈夫です'},{x:2680,t:'あと少し！'}],
+  traps:[{type:'warp',x:1100},{type:'spikes',x:1500,w:110},{type:'pit',x:2050,w:130},{type:'belt',x:2350,w:300}]}
 ];
 /* ---- セーブ (localStorage) ---- */
 var SAVE_KEY='kusoge-trap-save-v1';
@@ -133,12 +136,13 @@ function writeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}ca
 /* ---- 状態 ---- */
 var keys={l:false,r:false,j:false};
 var state='title',stageIdx=0,deaths=0,startAt=0,elapsed=0,shake=0,flash=0,counted=false;
-var P,traps,cpX,goalX,goalMoved,particles=[],msgTimer=0,jumpHeld=false,fakeDone={};
+var P,traps,cpX,goalX,goalMoved,particles=[],msgTimer=0,jumpHeld=false,fakeDone={},warpDone={};
 function stage(){return STAGES[stageIdx];}
 function resetTraps(){
  traps=stage().traps.map(function(t){
   var o={type:t.type,x:t.x,w:t.w||0,up:0,y:60,vy:0,state:'wait',boom:0,gone:0,used:0,said:false};
   if(t.type==='fake')o.done=!!fakeDone[stageIdx];
+  if(t.type==='warp')o.used=warpDone[stageIdx]?1:0;
   return o;
  });
  goalX=stage().goal;goalMoved=false;particles=[];
@@ -163,7 +167,7 @@ function die(reason){
  P.dead=38;shake=14;flash=8;burst(P.x+17,P.y+20,'#d93a2b');say(reason);updateHud();beep(140,.25,'sawtooth');
 }
 function startStage(i){
- stageIdx=i;deaths=0;elapsed=0;cpX=70;fakeDone={};
+ stageIdx=i;deaths=0;elapsed=0;cpX=70;fakeDone={};warpDone={};
  resetTraps();resetPlayer();
  state='play';startAt=performance.now();
  document.getElementById('overlay').style.display='none';
@@ -298,6 +302,12 @@ function step(){
    }
   }else if(t.type==='belt'){
    if(P.onGround&&P.x+P.w>t.x&&P.x<t.x+t.w){P.x-=2.2;if(!t.said){t.said=true;say('床が逆向きに流れてる！？');}}
+  }else if(t.type==='warp'){
+   if(t.used===0&&P.onGround&&P.x+P.w>t.x&&P.x<t.x+56){
+     t.used=1;warpDone[stageIdx]=true;
+     burst(t.x+28,GROUND-60,'#7c3aed');P.x=Math.max(70,t.x-600);
+     burst(P.x+17,GROUND-60,'#7c3aed');say('近道のはずが、戻された！？');beep(220,.25,'triangle');
+   }
   }
  });
  /* 逃げるゴール（最終ステージ） */
@@ -363,6 +373,13 @@ function draw(){
    ctx.fillStyle='#3a3f4a';ctx.fillRect(x,GROUND,t.w,18);
    ctx.fillStyle='#f2b705';ctx.font='bold 15px sans-serif';ctx.textAlign='center';
    for(var bi=0;bi<Math.ceil(t.w/54)+1;bi++){var ax=x+((bi*54-(performance.now()/9)%54)+t.w+54)%(t.w+54);if(ax<x+t.w)ctx.fillText('◀',ax,GROUND+15);}
+  }else if(t.type==='warp'){
+   ctx.fillStyle=t.used?'#8a8578':'#7c3aed';rr(x,GROUND-104,56,104,6);ctx.fill();
+   ctx.strokeStyle='#1c1a15';ctx.lineWidth=3;ctx.stroke();
+   ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=2;rr(x+7,GROUND-97,42,90,4);ctx.stroke();
+   ctx.fillStyle='#f2b705';ctx.beginPath();ctx.arc(x+44,GROUND-52,5,0,7);ctx.fill();
+   ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.textAlign='center';
+   ctx.fillText(t.used?'使用済み':'近道',x+28,GROUND-114);
   }
  });
  /* 本物のゴール */
