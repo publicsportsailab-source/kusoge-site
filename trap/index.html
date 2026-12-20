@@ -22,7 +22,7 @@ a.back{color:#0f766e;font-weight:900;text-decoration:none}
 .hud span{background:#fffef8;border:2px solid #1c1a15;border-radius:999px;padding:3px 12px;box-shadow:3px 3px 0 #1c1a15}
 .hud button{font:inherit;font-weight:900;background:#fffef8;border:2px solid #1c1a15;border-radius:999px;padding:3px 12px;box-shadow:3px 3px 0 #1c1a15;cursor:pointer}
 .stage{position:relative;border:3px solid #1c1a15;border-radius:14px;overflow:hidden;box-shadow:6px 6px 0 #1c1a15;background:#ffe3f1;touch-action:none}
-canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
 /* タイトル/ステージ選択/クリアは全画面オーバーレイ（縦・横・小画面でもボタンが見切れない） */
 .overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(28,26,21,.55);padding:12px;overflow-y:auto}
 .card{background:#fffef8;border:3px solid #1c1a15;border-radius:14px;box-shadow:6px 6px 0 #1c1a15;padding:16px;max-width:560px;width:100%;max-height:94dvh;overflow-y:auto;text-align:center}
@@ -39,9 +39,12 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 .saveinfo{font-size:.9rem;font-weight:900}
 .erase{font:inherit;font-size:.82rem;background:none;border:none;color:#8a2b20;text-decoration:underline;cursor:pointer;margin-top:8px;padding:6px}
 .controls{display:flex;justify-content:space-between;align-items:stretch;gap:10px;margin-top:12px;user-select:none;-webkit-user-select:none}
-.stickzone{position:relative;flex:1;max-width:340px;height:112px;border:3px dashed rgba(28,26,21,.35);border-radius:16px;touch-action:none}
-.stickbase{position:absolute;width:96px;height:96px;border:3px solid #1c1a15;border-radius:50%;background:rgba(255,254,248,.55);transform:translate(-50%,-50%);pointer-events:none}
-.stickknob{position:absolute;width:48px;height:48px;border:3px solid #1c1a15;border-radius:50%;background:#fffef8;box-shadow:3px 3px 0 #1c1a15;transform:translate(-50%,-50%);pointer-events:none;display:grid;place-items:center;font-weight:900;font-size:.95rem}
+/* スティックは真夜中の洋館と同じ方式：絵はタッチを受けず（pointer-events:none）、
+   canvas自体が左半分のタッチを受けて、触れた位置にスティックが現れる */
+.stickzone{position:relative;flex:1;max-width:340px;height:112px;border:3px dashed rgba(28,26,21,.35);border-radius:16px;touch-action:none;pointer-events:none}
+.stickbase{position:fixed;z-index:7;width:124px;height:124px;border:3px solid #1c1a15;border-radius:50%;background:rgba(255,254,248,.55);transform:translate(-50%,-50%);pointer-events:none;touch-action:none;opacity:.55}
+.stickknob{position:fixed;z-index:7;width:56px;height:56px;border:3px solid #1c1a15;border-radius:50%;background:#fffef8;box-shadow:3px 3px 0 #1c1a15;transform:translate(-50%,-50%);pointer-events:none;touch-action:none;display:grid;place-items:center;font-weight:900;font-size:.95rem;opacity:.55}
+.stickzone.active .stickbase,.stickzone.active .stickknob{opacity:1}
 .stickzone.active .stickknob{background:#f2b705}
 .sticklabel{position:absolute;inset:4px 0 auto;text-align:center;font-size:.75rem;font-weight:900;color:#5c574a;pointer-events:none}
 .ctl{font:inherit;font-weight:900;font-size:1.25rem;min-width:76px;min-height:64px;border:3px solid #1c1a15;border-radius:14px;background:#fffef8;box-shadow:4px 4px 0 #1c1a15;cursor:pointer;touch-action:none}
@@ -57,8 +60,8 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
  .controls{margin-top:6px}
  .ctl{min-height:52px}
  .stickzone{height:88px}
- .stickbase{width:76px;height:76px}
- .stickknob{width:40px;height:40px}
+ .stickbase{width:106px;height:106px}
+ .stickknob{width:48px;height:48px}
  .card{padding:10px 14px}
  .card h2{font-size:1.25rem}
  .card p{font-size:.88rem;margin:3px 0}
@@ -88,7 +91,9 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 :is(body.fs,body.playing) .ctl.jump{min-width:124px;min-height:88px;opacity:.85}:is(body.fs,body.playing) .stickzone{position:fixed;left:0;top:0;width:50vw;height:100dvh;max-width:none;border:none;border-radius:0;background:transparent;z-index:5}
 :is(body.fs,body.playing) .controls{pointer-events:none}
 :is(body.fs,body.playing) .ctl.jump{pointer-events:auto;margin-left:auto}
-:is(body.fs,body.playing) .stickbase{width:84px;height:84px}
+:is(body.fs,body.playing){touch-action:none}
+:is(body.fs,body.playing) .stickbase{width:124px;height:124px}
+:is(body.fs,body.playing) .stickknob{width:56px;height:56px}
 @media (orientation:portrait){
  :is(body.fs,body.playing) .hud{font-size:.72rem;gap:5px}
  :is(body.fs,body.playing) .hud span,:is(body.fs,body.playing) .hud button{padding:2px 8px}
@@ -285,6 +290,7 @@ function startStage(i){
  if(!counted){counted=true;try{fetch('https://abacus.jasoncameron.dev/hit/kusoge-zukan/trap').catch(function(){});}catch(e){}}
 }
 function showTitle(){
+ if(typeof stickReset==='function'&&stick.id!==null)stickReset();
  state='title';document.body.classList.remove('playing');
  var clearedCount=save.cleared.length;
  document.getElementById('ovTitle').textContent='ゴールは、目の前なのに。';
@@ -309,6 +315,7 @@ function showTitle(){
  updateFsUI();
 }
 function clearStage(){
+ if(typeof stickReset==='function'&&stick.id!==null)stickReset();
  state='clear';document.body.classList.remove('playing');
  var sec=(performance.now()-startAt)/1000;
  if(save.cleared.indexOf(stageIdx)<0)save.cleared.push(stageIdx);
@@ -342,6 +349,7 @@ document.getElementById('eraseBtn').addEventListener('click',function(){
   save={unlocked:1,cleared:[],totalDeaths:0,best:{}};showTitle();
  }
 });
+/* ボタン処理は真夜中の洋館のbindHoldと同じ：pointerdown/up/cancel/leaveで押しっぱなし判定 */
 function bindBtn(id,key){
  var el=document.getElementById(id);
  function on(e){e.preventDefault();keys[key]=true;el.classList.add('on');}
@@ -351,50 +359,69 @@ function bindBtn(id,key){
  el.addEventListener('contextmenu',function(e){e.preventDefault();});
 }
 bindBtn('btnJ','j');
-/* バーチャルスティック（フローティング方式：指を置いた位置が中心。倒し量でアナログ速度） */
-var stick={id:null,cx:0,cy:0,val:0};
+document.addEventListener('contextmenu',function(e){e.preventDefault();});
+document.addEventListener('selectstart',function(e){e.preventDefault();});
+document.addEventListener('dragstart',function(e){e.preventDefault();});
+document.addEventListener('gesturestart',function(e){e.preventDefault();});
+/* バーチャルスティック：真夜中の洋館と同じ方式。
+   スティックの絵はpointer-events:noneでタッチを受けず、canvas自体が画面左半分の
+   pointerdown/move/upを受ける（setPointerCaptureで指がずれても追従）。
+   触れた位置にスティックが現れ、12px以上動かすとドラッグ開始（洋館と同じ閾値）、
+   デッドゾーン7px、倒し量46pxで最大速度、ノブの追従は半径34pxまで（洋館と同じ数値）。 */
+var stick={id:null,cx:0,cy:0,val:0,dragging:false};
 var stickZone=document.getElementById('stickZone'),stickBase=document.getElementById('stickBase'),stickKnob=document.getElementById('stickKnob');
 function stickHome(){
  var r=stickZone.getBoundingClientRect();
- var x=Math.min(64,r.width/2),y=r.height>200?r.height-76:r.height/2;
+ var x,y;
+ if(document.body.classList.contains('playing')||document.body.classList.contains('fs')){
+   x=76;y=window.innerHeight-84;
+ }else{
+   x=r.left+Math.min(76,r.width/2);y=r.top+r.height/2;
+ }
  stickBase.style.left=x+'px';stickBase.style.top=y+'px';
  stickKnob.style.left=x+'px';stickKnob.style.top=y+'px';
 }
-function stickMove(e){
- var r=stickZone.getBoundingClientRect();
- var dx=(e.clientX-r.left)-stick.cx;
- var max=44,dead=8;
- var clamped=Math.max(-max,Math.min(max,dx));
- stickKnob.style.left=(stick.cx+clamped)+'px';
- stickKnob.style.top=stick.cy+'px';
- var a=Math.abs(dx);
- stick.val=a<=dead?0:Math.sign(dx)*Math.min(1,(a-dead)/(max-dead));
+function stickShow(cx,cy){
+ stickBase.style.left=cx+'px';stickBase.style.top=cy+'px';
+ stickKnob.style.left=cx+'px';stickKnob.style.top=cy+'px';
 }
-stickZone.addEventListener('pointerdown',function(e){
- if(stick.id!==null)return;
- e.preventDefault();
- stick.id=e.pointerId;
- var r=stickZone.getBoundingClientRect();
- stick.cx=Math.max(50,Math.min(Math.max(50,r.width-16),e.clientX-r.left));
- stick.cy=Math.max(56,Math.min(Math.max(56,r.height-56),e.clientY-r.top));
- stickBase.style.left=stick.cx+'px';stickBase.style.top=stick.cy+'px';
- stickZone.classList.add('active');
- try{stickZone.setPointerCapture(e.pointerId);}catch(err){}
- stickMove(e);
-});
-stickZone.addEventListener('pointermove',function(e){
- if(e.pointerId!==stick.id)return;
- e.preventDefault();stickMove(e);
-});
-function stickEnd(e){
- if(e.pointerId!==stick.id)return;
- stick.id=null;stick.val=0;
+function stickSet(dx,dy){
+ var max=34,len=Math.sqrt(dx*dx+dy*dy);
+ var cl=len>max?max/len:1;
+ stickKnob.style.left=(stick.cx+dx*cl)+'px';
+ stickKnob.style.top=(stick.cy+dy*cl)+'px';
+ if(len>7){var s=Math.min(1,len/46);stick.val=dx/len*s;}
+ else stick.val=0;
+}
+function stickReset(){
+ stick.id=null;stick.val=0;stick.dragging=false;
  stickZone.classList.remove('active');
  stickHome();
 }
-stickZone.addEventListener('pointerup',stickEnd);
-stickZone.addEventListener('pointercancel',stickEnd);
-stickZone.addEventListener('contextmenu',function(e){e.preventDefault();});
+cv.addEventListener('pointerdown',function(e){
+ if(state!=='play'||stick.id!==null)return;
+ if(e.clientX>=window.innerWidth*0.5)return; /* 左半分だけがスティック（洋館と同じ） */
+ e.preventDefault();
+ stick.id=e.pointerId;stick.cx=e.clientX;stick.cy=e.clientY;
+ stick.val=0;stick.dragging=false;
+ try{cv.setPointerCapture(e.pointerId);}catch(err){}
+ stickShow(stick.cx,stick.cy);
+ stickZone.classList.add('active');
+});
+cv.addEventListener('pointermove',function(e){
+ if(e.pointerId!==stick.id)return;
+ e.preventDefault();
+ var dx=e.clientX-stick.cx,dy=e.clientY-stick.cy;
+ if(!stick.dragging&&Math.sqrt(dx*dx+dy*dy)>12)stick.dragging=true;
+ if(stick.dragging)stickSet(dx,dy);
+});
+function stickEnd(e){
+ if(e.pointerId!==stick.id)return;
+ stickReset();
+}
+cv.addEventListener('pointerup',stickEnd);
+cv.addEventListener('pointercancel',stickEnd);
+window.addEventListener('blur',function(){if(stick.id!==null)stickReset();keys.j=false;});
 window.addEventListener('resize',function(){resizeCanvas();if(stick.id===null)stickHome();});
 stickHome();
 window.addEventListener('keydown',function(e){
