@@ -3,7 +3,7 @@
    ゲームページ（/horror/ /battle/ /trap/）は初回アクセス時にキャッシュして
    次回からオフラインでも開けるようにする（stale-while-revalidate）。
    ゲームを更新して再公開する時は、下の CACHE の番号を上げること。 */
-const CACHE = "kusoge-site-v39";
+const CACHE = "kusoge-site-v40";
 const CORE = [
   "/",
   "/index.html",

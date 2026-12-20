@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#1c1a15">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/IMG_7971.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>理不尽トラップ ― ゴールは目の前なのに | クソゲー図鑑 No.003</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -66,9 +69,35 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
  .card{padding:12px}
  .card h2{font-size:1.2rem}
  .card p{font-size:.9rem}
- .stg{min-height:58px;padding:6px 2px}
+ .stg{min-height:52px;padding:5px 2px}
  .stages{gap:6px;margin:8px 0}
+ .fshint{font-size:.8rem;padding:5px 8px}
+ .card p{margin:3px 0}
 }
+/* 全画面モード：ステージを画面いっぱいにし、スティック/ジャンプを下部に重ねる */
+:is(body.fs,body.playing){overflow:hidden;background:#aee3ff}
+:is(body.fs,body.playing) .wrap{position:fixed;inset:0;max-width:none;margin:0;padding:0}
+:is(body.fs,body.playing) header,:is(body.fs,body.playing) .note{display:none}
+:is(body.fs,body.playing) .stage{position:absolute;inset:0;border:none;border-radius:0;box-shadow:none;background:linear-gradient(#aee3ff,#eafff2)}
+:is(body.fs,body.playing) canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.78dvh);height:auto}
+:is(body.fs,body.playing) .hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(env(safe-area-inset-left,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);z-index:6;margin:0;font-size:.85rem;pointer-events:none}
+:is(body.fs,body.playing) .hud button{pointer-events:auto}
+:is(body.fs,body.playing) .msg{position:absolute;top:calc(env(safe-area-inset-top,0px) + 52px);left:0;right:0;z-index:6;margin:0;text-align:center;pointer-events:none;text-shadow:0 1px 0 #fff,0 -1px 0 #fff,1px 0 0 #fff,-1px 0 0 #fff}
+:is(body.fs,body.playing) .controls{position:absolute;left:calc(env(safe-area-inset-left,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:6;margin:0;align-items:flex-end}
+:is(body.fs,body.playing) .stickzone{height:112px;background:rgba(255,254,248,.35)}
+:is(body.fs,body.playing) .ctl.jump{min-width:124px;min-height:88px;opacity:.94}:is(body.fs,body.playing) .stickzone{position:fixed;left:0;top:0;width:50vw;height:100dvh;max-width:none;border:none;border-radius:0;background:transparent;z-index:5}
+:is(body.fs,body.playing) .controls{pointer-events:none}
+:is(body.fs,body.playing) .ctl.jump{pointer-events:auto;margin-left:auto}
+:is(body.fs,body.playing) .stickbase{width:84px;height:84px}
+@media (orientation:portrait){
+ :is(body.fs,body.playing) .hud{font-size:.72rem;gap:5px}
+ :is(body.fs,body.playing) .hud span,:is(body.fs,body.playing) .hud button{padding:2px 8px}
+ :is(body.fs,body.playing) #hudStage{max-width:36vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ :is(body.fs,body.playing) .msg{top:calc(env(safe-area-inset-top,0px) + 92px);font-size:.92rem;padding:0 8px}
+}
+:is(body.fs,body.playing) .sticklabel{inset:auto auto calc(env(safe-area-inset-bottom,0px) + 128px) 0;width:200px}
+.fshint{font-size:.88rem;font-weight:900;color:#0f766e;background:#e6fff8;border:2px dashed #0f766e;border-radius:10px;padding:7px 10px}
+@media (prefers-color-scheme:dark){.fshint{background:#12312b;color:#7fe7d2}}
 @media (prefers-color-scheme:dark){body{background:#16171a;color:#f2eee1}.hud span,.hud button,.card,.ctl,.stg,.btn.sub,.stickknob{background:#232529;color:#f2eee1;border-color:#f2eee1}.stg.done{background:#5a4a12}.stg small,.note{color:#b8b2a0}}
 </style>
 </head>
@@ -78,7 +107,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 <h1><span class="no">No.003</span> 理不尽トラップ</h1>
 <a class="back" href="/">← クソゲー図鑑へ戻る</a>
 </header>
-<div class="hud"><span id="hudStage">ステージ -</span><span>💀 <b id="deaths">0</b>回</span><span>⏱ <b id="time">0.0</b>秒</span><button id="menuBtn" type="button">☰ ステージ選択</button></div>
+<div class="hud"><span id="hudStage">ステージ -</span><span>💀 <b id="deaths">0</b>回</span><span>⏱ <b id="time">0.0</b>秒</span><button id="menuBtn" type="button">☰ ステージ選択</button><button id="fsBtn" type="button">⛶ 全画面</button></div>
 <div class="stage" id="stage">
 <canvas id="cv" width="960" height="540" aria-label="理不尽トラップのゲーム画面"></canvas>
 </div>
@@ -87,7 +116,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 <div class="stickzone" id="stickZone" aria-label="移動スティック">
 <div class="stickbase" id="stickBase"></div>
 <div class="stickknob" id="stickKnob">◀▶</div>
-<div class="sticklabel">スティック：倒した分だけ速く移動</div>
+<div class="sticklabel">画面の左半分どこでもスティック</div>
 </div>
 <button class="ctl jump" id="btnJ">ジャンプ</button>
 </div>
@@ -101,7 +130,8 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 <p class="saveinfo" id="saveInfo"></p>
 <div class="stages" id="stageGrid"></div>
 <div id="ovBtns"></div>
-<p>操作：左のスティックを倒して移動（倒し具合で速度が変わります）、右のジャンプボタン（キーボードは ← → とスペース）</p>
+<p>操作：画面の左半分を触るとその場所がスティックの中心になり、倒し具合で速度が変わります。右のジャンプボタンと同時押しできます（キーボードは ← → とスペース）</p>
+<p class="fshint" id="fsHint"></p>
 <button class="erase" id="eraseBtn" type="button">セーブデータを消す</button>
 </div>
 </div>
@@ -174,7 +204,64 @@ function die(reason){
  deaths++;save.totalDeaths++;writeSave();
  P.dead=38;shake=14;flash=8;burst(P.x+17,P.y+20,'#d93a2b');say(reason);updateHud();beep(140,.25,'sawtooth');
 }
+/* ---- 全画面 ---- */
+function isStandalone(){
+ try{return window.matchMedia('(display-mode: standalone)').matches||
+   window.matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;}catch(e){return false;}
+}
+function fsElement(){return document.fullscreenElement||document.webkitFullscreenElement||null;}
+function fsSupported(){var el=document.documentElement;return !!(el.requestFullscreen||el.webkitRequestFullscreen);}
+function isIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||
+  (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function updateFsUI(){
+ var on=!!fsElement()||isStandalone();
+ document.body.classList.toggle('fs',on);
+ var btn=document.getElementById('fsBtn');
+ if(fsElement()){btn.textContent='✕ 全画面解除';btn.style.display='';}
+ else if(isStandalone()){btn.style.display='none';}
+ else if(document.body.classList.contains('playing')){btn.textContent='✕ 全画面解除';btn.style.display='';}
+ else{btn.textContent='⛶ 全画面';btn.style.display='';}
+ var hint=document.getElementById('fsHint');
+ if(hint){
+  if(isStandalone())hint.textContent='📱 全画面モードで遊べます（横向きがおすすめ）';
+  else if(fsSupported())hint.textContent='⛶ ステージを選ぶと全画面になります（横向きがおすすめ）';
+  else if(isIOS())hint.textContent='📱 iPhoneでは、Safariの共有ボタン →「ホーム画面に追加」して、ホーム画面のアイコンから開くと全画面で遊べます';
+  else hint.textContent='⛶ 全画面ボタンで大きく遊べます（横向きがおすすめ）';
+ }
+ requestAnimationFrame(function(){if(stick.id===null)stickHome();});
+}
+function tryFullscreen(){
+ updateFsUI();
+ if(fsElement()||isStandalone())return;
+ var el=document.documentElement;
+ var req=el.requestFullscreen||el.webkitRequestFullscreen;
+ if(!req)return; /* iPhone Safari等：全画面化できない環境ではそのまま遊べる */
+ try{
+  var r=req.call(el);
+  var lock=function(){try{
+    if(screen.orientation&&screen.orientation.lock){
+      var lp=screen.orientation.lock('landscape');
+      if(lp&&lp.catch)lp.catch(function(){});
+    }}catch(e){}};
+  if(r&&r.then)r.then(lock).catch(function(){});
+  else lock();
+ }catch(e){}
+}
+function exitFullscreen(){
+ var ex=document.exitFullscreen||document.webkitExitFullscreen;
+ if(ex){try{var r=ex.call(document);if(r&&r.catch)r.catch(function(){});}catch(e){}}
+}
+document.addEventListener('fullscreenchange',updateFsUI);
+document.addEventListener('webkitfullscreenchange',updateFsUI);
+window.addEventListener('orientationchange',function(){setTimeout(updateFsUI,60);});
+document.getElementById('fsBtn').addEventListener('click',function(){
+ if(fsElement()){exitFullscreen();document.body.classList.remove('playing');}
+ else if(document.body.classList.contains('playing')){document.body.classList.remove('playing');updateFsUI();}
+ else{if(state==='play')document.body.classList.add('playing');tryFullscreen();updateFsUI();}
+});
 function startStage(i){
+ tryFullscreen();
+ document.body.classList.add('playing');updateFsUI();
  stageIdx=i;deaths=0;elapsed=0;cpX=70;fakeDone={};warpDone={};
  resetTraps();resetPlayer();
  state='play';startAt=performance.now();
@@ -184,7 +271,7 @@ function startStage(i){
  if(!counted){counted=true;try{fetch('https://abacus.jasoncameron.dev/hit/kusoge-zukan/trap').catch(function(){});}catch(e){}}
 }
 function showTitle(){
- state='title';
+ state='title';document.body.classList.remove('playing');
  var clearedCount=save.cleared.length;
  document.getElementById('ovTitle').textContent='ゴールは、目の前なのに。';
  document.getElementById('ovText').innerHTML='右へ進んで旗に触るだけの、かんたんなゲームです。<br>……たぶん。看板は信じないでください。';
@@ -205,9 +292,10 @@ function showTitle(){
  document.getElementById('ovBtns').innerHTML='';
  document.getElementById('eraseBtn').style.display='';
  document.getElementById('overlay').style.display='grid';
+ updateFsUI();
 }
 function clearStage(){
- state='clear';
+ state='clear';document.body.classList.remove('playing');
  var sec=(performance.now()-startAt)/1000;
  if(save.cleared.indexOf(stageIdx)<0)save.cleared.push(stageIdx);
  if(stageIdx+2>save.unlocked&&stageIdx+1<STAGES.length)save.unlocked=stageIdx+2;
@@ -231,6 +319,7 @@ function clearStage(){
  sb.addEventListener('click',showTitle);btns.appendChild(sb);
  document.getElementById('eraseBtn').style.display='none';
  document.getElementById('overlay').style.display='grid';
+ updateFsUI();
 }
 document.getElementById('menuBtn').addEventListener('click',function(){if(state==='play')showTitle();});
 document.getElementById('eraseBtn').addEventListener('click',function(){
@@ -253,7 +342,7 @@ var stick={id:null,cx:0,cy:0,val:0};
 var stickZone=document.getElementById('stickZone'),stickBase=document.getElementById('stickBase'),stickKnob=document.getElementById('stickKnob');
 function stickHome(){
  var r=stickZone.getBoundingClientRect();
- var x=Math.min(64,r.width/2),y=r.height/2;
+ var x=Math.min(64,r.width/2),y=r.height>200?r.height-76:r.height/2;
  stickBase.style.left=x+'px';stickBase.style.top=y+'px';
  stickKnob.style.left=x+'px';stickKnob.style.top=y+'px';
 }
@@ -272,8 +361,8 @@ stickZone.addEventListener('pointerdown',function(e){
  e.preventDefault();
  stick.id=e.pointerId;
  var r=stickZone.getBoundingClientRect();
- stick.cx=Math.max(50,Math.min(r.width-50,e.clientX-r.left));
- stick.cy=r.height/2;
+ stick.cx=Math.max(50,Math.min(Math.max(50,r.width-16),e.clientX-r.left));
+ stick.cy=Math.max(56,Math.min(Math.max(56,r.height-56),e.clientY-r.top));
  stickBase.style.left=stick.cx+'px';stickBase.style.top=stick.cy+'px';
  stickZone.classList.add('active');
  try{stickZone.setPointerCapture(e.pointerId);}catch(err){}
@@ -523,7 +612,7 @@ function draw(){
  if(flash>0){ctx.fillStyle='rgba(255,240,180,'+(flash/14)+')';ctx.fillRect(-20,-20,W+40,H+40);flash--;}
  ctx.restore();
 }
-cpX=70;resetTraps();resetPlayer();updateHud();showTitle();
+cpX=70;resetTraps();resetPlayer();updateHud();showTitle();updateFsUI();
 function loop(){step();draw();requestAnimationFrame(loop);}
 loop();
 })();
